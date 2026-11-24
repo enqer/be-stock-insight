@@ -1,17 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\StockInsight.AppHost\StockInsight.AppHost.csproj" />
+    <ProjectReference Include="..\..\src\StockInsight.API\StockInsight.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Aspire.Hosting" />
-    <Using Include="Aspire.Hosting.Testing" />
-    <Using Include="System.Net" />
+    <Compile Include="..\StockInsight.Domain.Tests\Builders\TestStatements.cs" Link="Builders\TestStatements.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="System.Net.Http.Json" />
   </ItemGroup>
 
