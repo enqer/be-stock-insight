@@ -246,6 +246,9 @@ csx/
 # Docs
 docs/
 
+# acceptance tests (need the local storage directory and Python comparators)
+tests/StockInsight.AcceptanceTests/
+
 # Microsoft Azure Emulator
 ecf/
 rcf/
@@ -452,3 +455,5 @@ tmp/
 
 # Windows
 Desktop.ini
+
+macro-indicators.csv

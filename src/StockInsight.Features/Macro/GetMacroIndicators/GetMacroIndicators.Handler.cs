@@ -10,7 +10,8 @@ public static partial class GetMacroIndicators
     {
         public async Task<IReadOnlyList<Response>> HandleAsync(string country, CancellationToken cancellationToken)
         {
-            var rows = await sql.QueryAsync<MacroIndicatorRow>(MacroIndicatorRow.Sql, new { Country = country.Trim().ToUpperInvariant() }, cancellationToken);
+            var parameters = new { Country = country.Trim().ToUpperInvariant() };
+            var rows = await sql.QueryAsync<MacroIndicatorRow>(MacroIndicatorRow.Sql, parameters, cancellationToken);
             return rows.GroupBy(x => x.Id).Select(ToResponse).ToList();
         }
     }

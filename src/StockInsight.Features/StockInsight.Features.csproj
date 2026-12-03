@@ -19,6 +19,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="StockInsight.Features.Tests" />
     <InternalsVisibleTo Include="StockInsight.AcceptanceTests" />
+    <InternalsVisibleTo Include="StockInsight.IntegrationTests" />
   </ItemGroup>
 
 </Project>

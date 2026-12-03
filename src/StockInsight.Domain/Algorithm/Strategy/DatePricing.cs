@@ -25,13 +25,18 @@ public sealed class DatePricing(
             return false;
         }
 
+        var priceAgeDays = decisionDate.DayNumber - lastBeforeDecision.Date.DayNumber;
+        if (priceAgeDays > maxPriceAgeDays)
+        {
+            return false;
+        }
+
         if (executionSession is { } session)
         {
             return SessionClose(ticker, session) is not null;
         }
 
-        var priceAgeDays = decisionDate.DayNumber - lastBeforeDecision.Date.DayNumber;
-        return priceAgeDays <= maxPriceAgeDays;
+        return true;
     }
 
     public double ValuationPrice(string ticker) => LastClose(ticker) ?? 0.0;
