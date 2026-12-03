@@ -1,6 +1,7 @@
 using System.Globalization;
 using CsvHelper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -19,6 +20,7 @@ public sealed class HistoricalPricesSeed(
     IOptions<HistoricalPricesSeedOptions> options,
     AppDbContext dbContext,
     NpgsqlDataSource dataSource,
+    IHostEnvironment environment,
     ILogger<HistoricalPricesSeed> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken)
@@ -34,7 +36,7 @@ public sealed class HistoricalPricesSeed(
         foreach (var instrument in instrumentsWithoutPrices)
         {
             var directory = instrument.Kind == InstrumentKind.Index ? options.Value.IndicesDirectory : options.Value.StocksDirectory;
-            var path = Path.Combine(directory, $"{instrument.Ticker.Symbol.ToLowerInvariant()}.txt");
+            var path = Path.Combine(environment.ContentRootPath, directory, $"{instrument.Ticker.Symbol.ToLowerInvariant()}.txt");
             if (!File.Exists(path))
             {
                 logger.LogWarning("No historical prices file for {Ticker}: {Path}", instrument.Ticker, path);

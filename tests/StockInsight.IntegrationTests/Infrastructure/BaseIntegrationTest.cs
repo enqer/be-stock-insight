@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
@@ -42,8 +41,7 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
 
     protected async Task SeedAsync(Action<AppDbContext> addEntities)
     {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await using var dbContext = CreateDbContext();
         addEntities(dbContext);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

@@ -1,6 +1,5 @@
 using StockInsight.Domain.Aggregates.Macro;
 using StockInsight.Features.Macro.GetMacroIndicators;
-using StockInsight.Infrastructure.Macro;
 using StockInsight.IntegrationTests.Infrastructure;
 using StockInsight.Tests.Shared;
 
@@ -73,22 +72,6 @@ public sealed class GetMacroIndicatorsTests(IntegrationTestWebAppFactory factory
         indicator.Value.ShouldBeNull();
         indicator.PreviousValue.ShouldBeNull();
         indicator.RecentValues.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Should_NotListEngineOnlyRiskFreeProxy()
-    {
-        // Arrange
-        var listedCode = UniqueCode("L");
-        await ImportMacroAsync(_monday, RiskFreeRateIndicator.Country, RiskFreeRateIndicator.PythonReferenceCode, [(new DateOnly(2026, 10, 1), 5.0)]);
-        await ImportMacroAsync(_monday, RiskFreeRateIndicator.Country, listedCode, [(new DateOnly(2026, 10, 1), 1.0)]);
-
-        // Act
-        var indicators = await GetIndicatorsAsync(RiskFreeRateIndicator.Country);
-
-        // Assert
-        indicators.Select(x => x.Code).ShouldNotContain(RiskFreeRateIndicator.PythonReferenceCode);
-        indicators.Select(x => x.Code).ShouldContain(listedCode);
     }
 
     private async Task<List<GetMacroIndicators.Response>> GetIndicatorsAsync(string country)

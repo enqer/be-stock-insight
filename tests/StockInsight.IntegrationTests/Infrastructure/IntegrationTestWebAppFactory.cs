@@ -16,7 +16,11 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
 
     public string ConnectionString => _postgres.GetConnectionString();
 
-    public async ValueTask InitializeAsync() => await _postgres.StartAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        StartServer();
+    }
 
     public override async ValueTask DisposeAsync()
     {

@@ -3,6 +3,7 @@ using Npgsql;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.ValueObjects;
+using StockInsight.Infrastructure.Persistence;
 using StockInsight.IntegrationTests.Infrastructure;
 
 namespace StockInsight.IntegrationTests.Persistence;
@@ -33,8 +34,8 @@ public sealed class MigrationTriggersTests(IntegrationTestWebAppFactory factory)
 
         // Act
         var triggers = await dbContext.Database.SqlQueryRaw<string>(ApplicationTriggers).ToListAsync(cancellationToken);
-        var updatePrice = () => dbContext.Database.ExecuteSqlAsync($"UPDATE daily_prices SET close = 101 WHERE instrument_id = {index.Id}", cancellationToken);
-        var truncatePrices = () => dbContext.Database.ExecuteSqlRawAsync("TRUNCATE daily_prices", cancellationToken);
+        var updatePrice = () => InRolledBackTransactionAsync(dbContext, $"UPDATE daily_prices SET close = 101 WHERE instrument_id = {index.Id}");
+        var truncatePrices = () => InRolledBackTransactionAsync(dbContext, $"TRUNCATE daily_prices");
 
         // Assert
         triggers.ShouldBe(
@@ -45,5 +46,11 @@ public sealed class MigrationTriggersTests(IntegrationTestWebAppFactory factory)
             ignoreOrder: true);
         await Should.ThrowAsync<PostgresException>(updatePrice);
         await Should.ThrowAsync<PostgresException>(truncatePrices);
+    }
+
+    private static async Task InRolledBackTransactionAsync(AppDbContext dbContext, FormattableString sql)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await dbContext.Database.ExecuteSqlAsync(sql, TestContext.Current.CancellationToken);
     }
 }

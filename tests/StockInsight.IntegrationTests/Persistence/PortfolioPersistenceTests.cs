@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using StockInsight.Domain.Aggregates.Companies;
+using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Portfolios.Enums;
@@ -78,11 +80,13 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
     private async Task<(Guid Portfolio, Guid Instrument)> CreateFundedPortfolioAsync(CancellationToken cancellationToken)
     {
         var ticker = UniqueTicker();
-        var instrument = Instrument.Index(new Ticker(ticker), ticker);
+        var company = Company.Create(ticker.ToLowerInvariant(), FinancialProfile.Standard);
+        var instrument = Instrument.Stock(company.Id, new Ticker(ticker), StockName(ticker), $"PL{ticker}");
         var portfolio = Portfolio.Create("Mój portfel", PortfolioKind.User);
         portfolio.Deposit(_monday, Deposited);
         portfolio.Buy(_monday, instrument.Id, BoughtQuantity, BuyPrice, BuyFee);
         await using var dbContext = CreateDbContext();
+        dbContext.Companies.Add(company);
         dbContext.Instruments.Add(instrument);
         dbContext.Portfolios.Add(portfolio);
         await dbContext.SaveChangesAsync(cancellationToken);
