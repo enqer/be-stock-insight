@@ -21,6 +21,18 @@ public static class DependencyInjection
     {
         var connectionString = builder.Configuration.GetConnectionString(AppDbContext.ConnectionName)!;
 
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.AddPersistence(connectionString);
+        builder.Services.AddJobScheduling(connectionString);
+        builder.Services.AddFinancialProvider();
+        builder.Services.AddDevelopmentSeeds();
+        builder.Services.AddScoped<MacroIndicatorsImport>();
+
+        return builder;
+    }
+
+    private static void AddPersistence(this IHostApplicationBuilder builder, string connectionString)
+    {
         var dataSource = NpgsqlDataSource.Create(connectionString);
         builder.Services.AddSingleton(_ => dataSource);
         builder.Services.AddDbContext<AppDbContext>((services, x) => x
@@ -28,35 +40,43 @@ public static class DependencyInjection
             .AddInterceptors(new AuditableInterceptor(services.GetRequiredService<TimeProvider>())));
         builder.EnrichNpgsqlDbContext<AppDbContext>(x => x.DisableRetry = true);
         builder.Services.AddSingleton<ISqlRepository, SqlRepository>();
+    }
 
-        builder.Services.AddHangfire(config => config
+    private static void AddJobScheduling(this IServiceCollection services, string connectionString)
+    {
+        const int skipWhenAlreadyRunning = 0;
+        var lockLongerThanFullSynchronization = TimeSpan.FromHours(1);
+        services.AddHangfire(config => config
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseFilter(new AutomaticRetryAttribute { Attempts = 0 })
-            .UseFilter(new DisableConcurrentExecutionAttribute(timeoutInSeconds: 0))
+            .UseFilter(new DisableConcurrentExecutionAttribute(timeoutInSeconds: skipWhenAlreadyRunning))
             .UsePostgreSqlStorage(
                 options => options.UseNpgsqlConnection(connectionString),
                 new PostgreSqlStorageOptions
                 {
                     SchemaName = "hangfire",
                     UseSlidingInvisibilityTimeout = true,
-                    DistributedLockTimeout = TimeSpan.FromHours(1),
+                    DistributedLockTimeout = lockLongerThanFullSynchronization,
                 }));
+    }
 
-        builder.Services.AddOptions<FinancialProviderOptions>()
+    private static void AddFinancialProvider(this IServiceCollection services)
+    {
+        services.AddOptions<FinancialProviderOptions>()
             .BindConfiguration(FinancialProviderOptions.Section)
             .Validate(x => !string.IsNullOrWhiteSpace(x.CompaniesUrl) && !string.IsNullOrWhiteSpace(x.StatementUrl),
                 $"missing StockWatch URLs in section '{FinancialProviderOptions.Section}'")
             .ValidateOnStart();
-        builder.Services.AddScoped<PlaywrightBrowser>();
-        builder.Services.AddScoped<IFinancialProvider, FinancialProvider>();
-        builder.Services.AddOptions<HistoricalPricesSeedOptions>().BindConfiguration(HistoricalPricesSeedOptions.Section);
-        builder.Services.AddScoped<HistoricalPricesSeed>();
-        builder.Services.AddOptions<MacroIndicatorsSeedOptions>().BindConfiguration(MacroIndicatorsSeedOptions.Section);
-        builder.Services.AddScoped<MacroIndicatorsSeed>();
-        builder.Services.AddScoped<MacroIndicatorsImport>();
-        builder.Services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<PlaywrightBrowser>();
+        services.AddScoped<IFinancialProvider, FinancialProvider>();
+    }
 
-        return builder;
+    private static void AddDevelopmentSeeds(this IServiceCollection services)
+    {
+        services.AddOptions<HistoricalPricesSeedOptions>().BindConfiguration(HistoricalPricesSeedOptions.Section);
+        services.AddScoped<HistoricalPricesSeed>();
+        services.AddOptions<MacroIndicatorsSeedOptions>().BindConfiguration(MacroIndicatorsSeedOptions.Section);
+        services.AddScoped<MacroIndicatorsSeed>();
     }
 }
