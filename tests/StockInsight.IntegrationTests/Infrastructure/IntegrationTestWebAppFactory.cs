@@ -14,6 +14,8 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17").Build();
 
+    public string ConnectionString => _postgres.GetConnectionString();
+
     public async ValueTask InitializeAsync() => await _postgres.StartAsync();
 
     public override async ValueTask DisposeAsync()
@@ -25,7 +27,7 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(TestEnvironment);
-        builder.UseSetting("ConnectionStrings:stockinsight", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:stockinsight", ConnectionString);
         builder.ConfigureTestServices(RemoveHangfireServer);
     }
 

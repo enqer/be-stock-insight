@@ -10,6 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\StockInsight.Domain.Tests\Builders\TestStatements.cs" Link="Builders\TestStatements.cs" />
   </ItemGroup>
 

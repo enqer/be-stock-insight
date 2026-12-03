@@ -1,9 +1,6 @@
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
-using StockInsight.Domain.Aggregates.DailyPrices;
-using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.Tests.Builders;
-using StockInsight.Domain.ValueObjects;
 using StockInsight.Features.Instruments.GetInstrumentValuation;
 using StockInsight.Features.Instruments.GetInstrumentValuation.Enums;
 using StockInsight.IntegrationTests.Infrastructure;
@@ -208,8 +205,6 @@ public sealed class GetInstrumentValuationTests(IntegrationTestWebAppFactory fac
         valuation.Points.ShouldBeEmpty();
     }
 
-    private static string UniqueTicker() => $"V{Guid.NewGuid():N}"[..10].ToUpperInvariant();
-
     private static Statement Quarter(Guid companyId, DateOnly period, DateOnly publishedAt, Dictionary<string, double?> values) =>
         TestStatements.Create<StandardStatement>(values, companyId, period, _fetchedAt, publishedAt);
 
@@ -218,22 +213,6 @@ public sealed class GetInstrumentValuationTests(IntegrationTestWebAppFactory fac
 
     private static double? ValueOn(GetInstrumentValuation.Response valuation, DateOnly day) =>
         valuation.Points.Single(x => x.Date == day).Value;
-
-    private async Task<string> SeedStockAsync(
-        FinancialProfile profile, Func<Guid, IEnumerable<Statement>> statementsOf, params (DateOnly Date, double Close)[] closes)
-    {
-        var ticker = UniqueTicker();
-        await SeedAsync(dbContext =>
-        {
-            var company = Company.Create(ticker.ToLowerInvariant(), profile);
-            var stock = Instrument.Stock(company.Id, new Ticker(ticker), ticker, $"PL{ticker}");
-            dbContext.Companies.Add(company);
-            dbContext.Instruments.Add(stock);
-            dbContext.Statements.AddRange(statementsOf(company.Id));
-            dbContext.DailyPrices.AddRange(closes.Select(x => DailyPrice.Create(stock.Id, x.Date, x.Close, volume: null)));
-        });
-        return ticker;
-    }
 
     private async Task<GetInstrumentValuation.Response> GetValuationAsync(string ticker, ValuationMultiple? multiple = null)
     {
