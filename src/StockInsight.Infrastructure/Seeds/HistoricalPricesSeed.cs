@@ -28,6 +28,7 @@ public sealed class HistoricalPricesSeed(
         await EnsureBetaIndexAsync(cancellationToken);
 
         var instrumentsWithoutPrices = await dbContext.Instruments.AsNoTracking()
+            .Where(x => x.Kind != InstrumentKind.Currency)
             .Where(x => !dbContext.DailyPrices.Any(y => y.InstrumentId == x.Id))
             .ToListAsync(cancellationToken);
 

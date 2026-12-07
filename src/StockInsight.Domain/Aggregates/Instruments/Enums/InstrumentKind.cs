@@ -4,4 +4,5 @@ public enum InstrumentKind
 {
     Stock = 1,
     Index = 2,
+    Currency = 3,
 }

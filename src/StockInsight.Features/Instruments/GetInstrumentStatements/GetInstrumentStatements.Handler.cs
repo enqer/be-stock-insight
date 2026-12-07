@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.ValueObjects;
@@ -34,7 +33,7 @@ public static partial class GetInstrumentStatements
     {
         var filledItems = statement.GetType().GetProperties()
             .Where(x => x.PropertyType == typeof(double?))
-            .Select(x => (Name: JsonNamingPolicy.CamelCase.ConvertName(x.Name), Value: (double?)x.GetValue(statement)))
+            .Select(x => (x.Name, Value: (double?)x.GetValue(statement)))
             .Where(x => x.Value is not null)
             .ToDictionary(x => x.Name, x => x.Value!.Value);
         return new Response(statement.Period, statement.PublishedAt, filledItems);

@@ -5,11 +5,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql;
+using StockInsight.Infrastructure.Identity;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Persistence;
 using StockInsight.Infrastructure.Persistence.Interceptors;
 using StockInsight.Infrastructure.Providers.Browser;
+using StockInsight.Infrastructure.Providers.ExchangeRates;
 using StockInsight.Infrastructure.Providers.Financial;
 using StockInsight.Infrastructure.Seeds;
 
@@ -25,6 +28,7 @@ public static class DependencyInjection
         builder.AddPersistence(connectionString);
         builder.Services.AddJobScheduling(connectionString);
         builder.Services.AddFinancialProvider();
+        builder.Services.AddExchangeRateProvider();
         builder.Services.AddDevelopmentSeeds();
         builder.Services.AddScoped<MacroIndicatorsImport>();
 
@@ -37,7 +41,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton(_ => dataSource);
         builder.Services.AddDbContext<AppDbContext>((services, x) => x
             .UseNpgsql(dataSource)
-            .AddInterceptors(new AuditableInterceptor(services.GetRequiredService<TimeProvider>())));
+            .AddInterceptors(new AuditableInterceptor(services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ICurrentUser>().Id)));
         builder.EnrichNpgsqlDbContext<AppDbContext>(x => x.DisableRetry = true);
         builder.Services.AddSingleton<ISqlRepository, SqlRepository>();
     }
@@ -70,6 +74,17 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<PlaywrightBrowser>();
         services.AddScoped<IFinancialProvider, FinancialProvider>();
+    }
+
+    private static void AddExchangeRateProvider(this IServiceCollection services)
+    {
+        services.AddOptions<ExchangeRateProviderOptions>()
+            .BindConfiguration(ExchangeRateProviderOptions.Section)
+            .Validate(x => Uri.IsWellFormedUriString(x.BaseUrl, UriKind.Absolute),
+                $"missing NBP API base URL in section '{ExchangeRateProviderOptions.Section}'")
+            .ValidateOnStart();
+        services.AddHttpClient<IExchangeRateProvider, NbpExchangeRateProvider>((serviceProvider, client) =>
+            client.BaseAddress = new Uri(serviceProvider.GetRequiredService<IOptions<ExchangeRateProviderOptions>>().Value.BaseUrl));
     }
 
     private static void AddDevelopmentSeeds(this IServiceCollection services)

@@ -30,6 +30,8 @@ public sealed class Instrument : IAggregateRoot
 
     public static Instrument Index(Ticker ticker, string name) => New(ticker, name, isin: null, InstrumentKind.Index, companyId: null);
 
+    public static Instrument Currency(Ticker ticker, string name) => New(ticker, name, isin: null, InstrumentKind.Currency, companyId: null);
+
     public void Rename(Ticker ticker, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
