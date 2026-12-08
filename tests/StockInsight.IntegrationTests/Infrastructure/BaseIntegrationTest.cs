@@ -1,10 +1,13 @@
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.Instruments;
+using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Persistence;
@@ -17,7 +20,13 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
 {
     protected static readonly JsonSerializerOptions ApiJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
-    protected HttpClient CreateClient() => factory.CreateClient();
+    protected HttpClient CreateClient(TestUser? user = null, string audience = TestJwt.ApiAudience)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            JwtBearerDefaults.AuthenticationScheme, TestJwt.Create(user ?? TestUser.Default, audience));
+        return client;
+    }
 
     protected static string UniqueTicker() => $"T{Guid.NewGuid():N}"[..10].ToUpperInvariant();
 
@@ -49,7 +58,7 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
     protected AppDbContext CreateDbContext(TimeProvider? time = null) =>
         new(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(factory.ConnectionString)
-            .AddInterceptors(new AuditableInterceptor(time ?? TimeProvider.System))
+            .AddInterceptors(new AuditableInterceptor(time ?? TimeProvider.System, User.SystemId))
             .Options);
 
     protected async Task<int> ImportMacroAsync(TimeProvider time, string country, string code, IReadOnlyList<(DateOnly Period, double Value)> points)

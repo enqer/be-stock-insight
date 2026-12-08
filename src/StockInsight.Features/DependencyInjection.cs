@@ -2,10 +2,12 @@ using StockInsight.Features.Common;
 using StockInsight.Features.Common.Endpoints;
 using StockInsight.Features.Common.Handlers;
 using StockInsight.Features.Common.Jobs;
+using StockInsight.Features.Common.Users;
 using StockInsight.Features.Decisions.Common;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StockInsight.Infrastructure.Identity;
 
 namespace StockInsight.Features;
 
@@ -22,6 +24,8 @@ public static class DependencyInjection
         }
 
         services.TryAddScoped<DecisionUniverseLoader>();
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 
         return services;
     }

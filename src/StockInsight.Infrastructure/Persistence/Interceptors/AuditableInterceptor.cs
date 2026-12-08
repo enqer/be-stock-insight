@@ -5,10 +5,8 @@ using StockInsight.Domain.Aggregates.Common;
 
 namespace StockInsight.Infrastructure.Persistence.Interceptors;
 
-public class AuditableInterceptor(TimeProvider time) : SaveChangesInterceptor
+public class AuditableInterceptor(TimeProvider time, Guid userId) : SaveChangesInterceptor
 {
-    private const int SystemUserId = 297;
-
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         Audit(eventData.Context!);
@@ -44,23 +42,23 @@ public class AuditableInterceptor(TimeProvider time) : SaveChangesInterceptor
         }
     }
 
-    private static void MarkCreated(AuditableEntity entity, DateTimeOffset now)
+    private void MarkCreated(AuditableEntity entity, DateTimeOffset now)
     {
-        entity.CreatedById = SystemUserId;
+        entity.CreatedById = userId;
         entity.CreatedAt = now;
         MarkUpdated(entity, now);
     }
 
-    private static void MarkUpdated(AuditableEntity entity, DateTimeOffset now)
+    private void MarkUpdated(AuditableEntity entity, DateTimeOffset now)
     {
-        entity.UpdatedById = SystemUserId;
+        entity.UpdatedById = userId;
         entity.UpdatedAt = now;
     }
 
-    private static void SoftDelete(EntityEntry<AuditableEntity> entry, DateTimeOffset now)
+    private void SoftDelete(EntityEntry<AuditableEntity> entry, DateTimeOffset now)
     {
         entry.State = EntityState.Modified;
-        entry.Entity.DeletedById = SystemUserId;
+        entry.Entity.DeletedById = userId;
         entry.Entity.DeletedAt = now;
     }
 }

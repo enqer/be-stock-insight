@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Testcontainers.PostgreSql;
 
 namespace StockInsight.IntegrationTests.Infrastructure;
@@ -32,8 +35,15 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     {
         builder.UseEnvironment(TestEnvironment);
         builder.UseSetting("ConnectionStrings:stockinsight", ConnectionString);
+        builder.UseSetting("Authentication:Schemes:Bearer:Authority", TestJwt.Issuer);
         builder.ConfigureTestServices(RemoveHangfireServer);
+        builder.ConfigureTestServices(TrustTestTokens);
     }
+
+    private static void TrustTestTokens(IServiceCollection services) =>
+        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                new OpenIdConnectConfiguration { Issuer = TestJwt.Issuer, SigningKeys = { TestJwt.SigningKey } }));
 
     private static void RemoveHangfireServer(IServiceCollection services)
     {

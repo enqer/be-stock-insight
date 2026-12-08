@@ -33,16 +33,16 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("CreatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by_id");
 
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<int?>("DeletedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("deleted_by_id");
 
                     b.Property<int>("FinancialProfile")
@@ -63,12 +63,18 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int>("UpdatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("updated_by_id");
 
                     b.HasKey("Id")
                         .HasName("pk_companies");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_companies_created_by_id");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("ix_companies_deleted_by_id");
 
                     b.HasIndex("SectorId")
                         .HasDatabaseName("ix_companies_sector_id");
@@ -76,6 +82,9 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_companies_slug");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("ix_companies_updated_by_id");
 
                     b.ToTable("companies", (string)null);
                 });
@@ -245,8 +254,8 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("CreatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by_id");
 
                     b.Property<DateOnly>("DecisionDate")
@@ -257,8 +266,8 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<int?>("DeletedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("deleted_by_id");
 
                     b.Property<DateOnly>("ExecutedOn")
@@ -273,12 +282,21 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int>("UpdatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("updated_by_id");
 
                     b.HasKey("Id")
                         .HasName("pk_decision_runs");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_decision_runs_created_by_id");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("ix_decision_runs_deleted_by_id");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("ix_decision_runs_updated_by_id");
 
                     b.HasIndex("PortfolioId", "DecisionDate")
                         .IsUnique()
@@ -443,16 +461,16 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("CreatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by_id");
 
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<int?>("DeletedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("deleted_by_id");
 
                     b.Property<int>("Kind")
@@ -469,17 +487,26 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int>("UpdatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("updated_by_id");
 
                     b.HasKey("Id")
                         .HasName("pk_portfolios");
 
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_portfolios_created_by_id");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("ix_portfolios_deleted_by_id");
+
                     b.HasIndex("Kind")
                         .IsUnique()
                         .HasDatabaseName("ix_portfolios_kind")
                         .HasFilter("kind = 2");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("ix_portfolios_updated_by_id");
 
                     b.ToTable("portfolios", (string)null);
                 });
@@ -498,8 +525,8 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("CreatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by_id");
 
                     b.Property<DateOnly>("Date")
@@ -510,8 +537,8 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<int?>("DeletedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("deleted_by_id");
 
                     b.Property<decimal>("Fee")
@@ -542,18 +569,27 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int>("UpdatedById")
-                        .HasColumnType("integer")
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("updated_by_id");
 
                     b.HasKey("Id")
                         .HasName("pk_transactions");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_transactions_created_by_id");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("ix_transactions_deleted_by_id");
 
                     b.HasIndex("InstrumentId")
                         .HasDatabaseName("ix_transactions_instrument_id");
 
                     b.HasIndex("PortfolioId")
                         .HasDatabaseName("ix_transactions_portfolio_id");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("ix_transactions_updated_by_id");
 
                     b.ToTable("transactions", null, t =>
                         {
@@ -588,6 +624,41 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_sectors_macro_sector_name");
 
                     b.ToTable("sectors", (string)null);
+                });
+
+            modelBuilder.Entity("StockInsight.Domain.Aggregates.Users.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.ToTable("users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-000000000001"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            UserName = "system"
+                        });
                 });
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.BankStatement", b =>
@@ -794,11 +865,31 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.Company", b =>
                 {
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_companies_users_created_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_companies_users_deleted_by_id");
+
                     b.HasOne("StockInsight.Domain.Aggregates.Sectors.Sector", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_companies_sectors_sector_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_companies_users_updated_by_id");
                 });
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.Statement", b =>
@@ -840,12 +931,32 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.DecisionRuns.DecisionRun", b =>
                 {
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decision_runs_users_created_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_decision_runs_users_deleted_by_id");
+
                     b.HasOne("StockInsight.Domain.Aggregates.Portfolios.Portfolio", null)
                         .WithMany()
                         .HasForeignKey("PortfolioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_decision_runs_portfolios_portfolio_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decision_runs_users_updated_by_id");
                 });
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.DecisionRuns.DecisionVerdict", b =>
@@ -884,8 +995,44 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_macro_indicator_values_macro_indicators_indicator_id");
                 });
 
+            modelBuilder.Entity("StockInsight.Domain.Aggregates.Portfolios.Portfolio", b =>
+                {
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_portfolios_users_created_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_portfolios_users_deleted_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_portfolios_users_updated_by_id");
+                });
+
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Portfolios.Transaction", b =>
                 {
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transactions_users_created_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_users_deleted_by_id");
+
                     b.HasOne("StockInsight.Domain.Aggregates.Instruments.Instrument", null)
                         .WithMany()
                         .HasForeignKey("InstrumentId")
@@ -898,6 +1045,13 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_transactions_portfolios_portfolio_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transactions_users_updated_by_id");
                 });
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.Company", b =>

@@ -7,6 +7,7 @@
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Hangfire.NetCore" />
     <PackageReference Include="Hangfire.PostgreSql" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Playwright" />
   </ItemGroup>
 

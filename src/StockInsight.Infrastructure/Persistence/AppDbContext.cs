@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockInsight.Domain.Aggregates.Common;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.DecisionRuns;
@@ -6,6 +7,7 @@ using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.Aggregates.Macro;
 using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Sectors;
+using StockInsight.Domain.Aggregates.Users;
 
 namespace StockInsight.Infrastructure.Persistence;
 
@@ -25,12 +27,31 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<DecisionRun> DecisionRuns => Set<DecisionRun>();
     public DbSet<DecisionVerdict> DecisionVerdicts => Set<DecisionVerdict>();
     public DbSet<DecisionRankingEntry> DecisionRankingEntries => Set<DecisionRankingEntry>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseSnakeCaseNamingConvention();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<decimal>().HaveColumnType("numeric");
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        ReferenceUsersFromAuditColumns(modelBuilder);
+    }
+
+    private static void ReferenceUsersFromAuditColumns(ModelBuilder modelBuilder)
+    {
+        var auditableRoots = modelBuilder.Model.GetEntityTypes()
+            .Where(x => x.BaseType is null && x.ClrType.IsAssignableTo(typeof(AuditableEntity)))
+            .Select(x => x.ClrType)
+            .ToList();
+        foreach (var auditable in auditableRoots)
+        {
+            foreach (var column in new[] { nameof(AuditableEntity.CreatedById), nameof(AuditableEntity.UpdatedById), nameof(AuditableEntity.DeletedById) })
+            {
+                modelBuilder.Entity(auditable).HasOne(typeof(User)).WithMany().HasForeignKey(column).OnDelete(DeleteBehavior.Restrict);
+            }
+        }
+    }
 }
