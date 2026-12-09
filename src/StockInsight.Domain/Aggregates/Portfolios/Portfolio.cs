@@ -6,6 +6,8 @@ namespace StockInsight.Domain.Aggregates.Portfolios;
 
 public sealed class Portfolio : AuditableEntity, IAggregateRoot
 {
+    public const int MaxNameLength = 128;
+
     private readonly List<Transaction> _transactions = [];
 
     private Portfolio()
@@ -13,18 +15,17 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
     }
 
     public Guid Id { get; private init; }
-    public string Name { get; private init; } = string.Empty;
-    public PortfolioKind Kind { get; private init; }
+    public string Name { get; private set; } = string.Empty;
+    public Guid OwnerId { get; private init; }
 
     public IReadOnlyCollection<Transaction> Transactions => [.. Active];
 
     private IEnumerable<Transaction> Active => _transactions.Where(x => x.DeletedAt is null);
 
-    public static Portfolio Create(string name, PortfolioKind kind)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return new Portfolio { Id = Guid.CreateVersion7(), Name = name.Trim(), Kind = kind };
-    }
+    public static Portfolio Create(string name, Guid ownerId) =>
+        new() { Id = Guid.CreateVersion7(), Name = ValidName(name), OwnerId = ownerId };
+
+    public void Rename(string name) => Name = ValidName(name);
 
     public PortfolioHoldings Holdings() => Replay(Active);
 
@@ -42,6 +43,18 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
             ?? throw new InvalidOperationException($"no transaction {transactionId} in portfolio {Id}");
         EnsureHistoryStaysValid(Active.Where(x => x != transaction));
         _transactions.Remove(transaction);
+    }
+
+    private static string ValidName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var trimmedName = name.Trim();
+        if (trimmedName.Length > MaxNameLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(name), trimmedName.Length, $"name must have at most {MaxNameLength} characters");
+        }
+
+        return trimmedName;
     }
 
     private void Add(Transaction transaction)

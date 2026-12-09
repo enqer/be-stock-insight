@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StockInsight.Domain.Aggregates.Portfolios;
-using StockInsight.Domain.Aggregates.Portfolios.Enums;
 using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Features.Common.Users;
 using StockInsight.Infrastructure.Persistence;
@@ -22,7 +21,7 @@ public sealed class AuditUserTests(IntegrationTestWebAppFactory factory) : BaseI
         // Arrange
         var user = User.Create(Guid.NewGuid(), "audytor", null, DateTimeOffset.UtcNow);
         await SeedAsync(dbContext => dbContext.Users.Add(user));
-        var portfolio = Portfolio.Create("Audyt użytkownika", PortfolioKind.User);
+        var portfolio = Portfolio.Create("Audyt użytkownika", user.Id);
         await using var scope = _factory.Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
         {
@@ -45,16 +44,19 @@ public sealed class AuditUserTests(IntegrationTestWebAppFactory factory) : BaseI
     public async Task Should_RejectAuditUser_When_UserIsNotInDatabase()
     {
         // Arrange
+        var owner = User.Create(Guid.NewGuid(), "właściciel", null, DateTimeOffset.UtcNow);
+        await SeedAsync(dbContext => dbContext.Users.Add(owner));
         await using var dbContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(_factory.ConnectionString)
             .AddInterceptors(new AuditableInterceptor(TimeProvider.System, Guid.NewGuid()))
             .Options);
-        dbContext.Portfolios.Add(Portfolio.Create("Bez użytkownika", PortfolioKind.User));
+        dbContext.Portfolios.Add(Portfolio.Create("Bez użytkownika w audycie", owner.Id));
 
         // Act
         var act = () => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        await Should.ThrowAsync<DbUpdateException>(act);
+        var exception = await Should.ThrowAsync<DbUpdateException>(act);
+        exception.InnerException.ShouldNotBeNull().Message.ShouldContain("fk_portfolios_users_created_by_id");
     }
 }

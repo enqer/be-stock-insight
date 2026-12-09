@@ -473,15 +473,15 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by_id");
 
-                    b.Property<int>("Kind")
-                        .HasColumnType("integer")
-                        .HasColumnName("kind");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -500,13 +500,16 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                     b.HasIndex("DeletedById")
                         .HasDatabaseName("ix_portfolios_deleted_by_id");
 
-                    b.HasIndex("Kind")
-                        .IsUnique()
-                        .HasDatabaseName("ix_portfolios_kind")
-                        .HasFilter("kind = 2");
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_portfolios_owner_id");
 
                     b.HasIndex("UpdatedById")
                         .HasDatabaseName("ix_portfolios_updated_by_id");
+
+                    b.HasIndex(new[] { "OwnerId" }, "SystemOwner")
+                        .IsUnique()
+                        .HasDatabaseName("ix_portfolios_system_owner")
+                        .HasFilter("owner_id = '00000000-0000-0000-0000-000000000001'");
 
                     b.ToTable("portfolios", (string)null);
                 });
@@ -1009,6 +1012,13 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DeletedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_portfolios_users_deleted_by_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_portfolios_users_owner_id");
 
                     b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
                         .WithMany()

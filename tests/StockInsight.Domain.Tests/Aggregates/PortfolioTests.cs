@@ -1,5 +1,5 @@
 using StockInsight.Domain.Aggregates.Portfolios;
-using StockInsight.Domain.Aggregates.Portfolios.Enums;
+using StockInsight.Domain.Aggregates.Users;
 
 namespace StockInsight.Domain.Tests.Aggregates;
 
@@ -12,7 +12,7 @@ public sealed class PortfolioTests
 
     private static Portfolio Funded(decimal cash, DateOnly? on = null)
     {
-        var portfolio = Portfolio.Create("Portfel modelowy", PortfolioKind.System);
+        var portfolio = Portfolio.Create("Portfel modelowy", User.SystemId);
         portfolio.Deposit(on ?? _monday, cash);
         return portfolio;
     }

@@ -1,5 +1,5 @@
 using StockInsight.Domain.Aggregates.Portfolios;
-using StockInsight.Domain.Aggregates.Portfolios.Enums;
+using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.Algorithm.Strategy;
 
 namespace StockInsight.Domain.Tests.Algorithm.Strategy;
@@ -15,7 +15,7 @@ public sealed class PortfolioStrategyBookTests
 
     private static (Portfolio Portfolio, PortfolioStrategyBook Book) Funded(decimal cash)
     {
-        var portfolio = Portfolio.Create("Portfel modelowy", PortfolioKind.System);
+        var portfolio = Portfolio.Create("Portfel modelowy", User.SystemId);
         portfolio.Deposit(_date, cash);
         return (portfolio, new PortfolioStrategyBook(portfolio, _instruments));
     }

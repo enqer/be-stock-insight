@@ -4,7 +4,7 @@ using StockInsight.Domain.Aggregates.DecisionRuns;
 using StockInsight.Domain.Aggregates.DecisionRuns.Models;
 using StockInsight.Domain.Aggregates.Instruments.Enums;
 using StockInsight.Domain.Aggregates.Portfolios;
-using StockInsight.Domain.Aggregates.Portfolios.Enums;
+using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.Algorithm.Calculations.Inputs.Market;
 using StockInsight.Domain.Algorithm.Decisions.Gate;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
@@ -31,7 +31,7 @@ public static partial class RunSystemPortfolio
         public async Task HandleAsync(CancellationToken cancellationToken)
         {
             var today = MarketTime.Today(time);
-            var portfolio = await dbContext.Portfolios.Include(x => x.Transactions).SingleOrDefaultAsync(x => x.Kind == PortfolioKind.System, cancellationToken);
+            var portfolio = await dbContext.Portfolios.Include(x => x.Transactions).SingleOrDefaultAsync(x => x.OwnerId == User.SystemId, cancellationToken);
             if (portfolio is { DeletedAt: not null })
             {
                 logger.LogWarning("The system portfolio was deleted on {DeletedAt}; it no longer trades", portfolio.DeletedAt);
@@ -73,7 +73,7 @@ public static partial class RunSystemPortfolio
 
         private Portfolio Open(DateOnly date)
         {
-            var portfolio = Portfolio.Create(PortfolioName, PortfolioKind.System);
+            var portfolio = Portfolio.Create(PortfolioName, User.SystemId);
             portfolio.Deposit(date, StartingCapital);
             dbContext.Portfolios.Add(portfolio);
             return portfolio;

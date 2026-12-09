@@ -4,6 +4,7 @@ using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Portfolios.Enums;
+using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Infrastructure.Persistence;
 using StockInsight.IntegrationTests.Infrastructure;
@@ -66,7 +67,9 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
         // Arrange
         var now = new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero);
         using var dbContext = CreateDbContext(new FixedTime(now));
-        var portfolio = Portfolio.Create("Audyt", PortfolioKind.User);
+        var owner = NewOwner();
+        var portfolio = Portfolio.Create("Audyt", owner.Id);
+        dbContext.Users.Add(owner);
         dbContext.Portfolios.Add(portfolio);
 
         // Act
@@ -82,16 +85,20 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
         var ticker = UniqueTicker();
         var company = Company.Create(ticker.ToLowerInvariant(), FinancialProfile.Standard);
         var instrument = Instrument.Stock(company.Id, new Ticker(ticker), StockName(ticker), $"PL{ticker}");
-        var portfolio = Portfolio.Create("Mój portfel", PortfolioKind.User);
+        var owner = NewOwner();
+        var portfolio = Portfolio.Create("Mój portfel", owner.Id);
         portfolio.Deposit(_monday, Deposited);
         portfolio.Buy(_monday, instrument.Id, BoughtQuantity, BuyPrice, BuyFee);
         await using var dbContext = CreateDbContext();
         dbContext.Companies.Add(company);
         dbContext.Instruments.Add(instrument);
+        dbContext.Users.Add(owner);
         dbContext.Portfolios.Add(portfolio);
         await dbContext.SaveChangesAsync(cancellationToken);
         return (portfolio.Id, instrument.Id);
     }
+
+    private static User NewOwner() => User.Create(Guid.NewGuid(), "właściciel", null, DateTimeOffset.UtcNow);
 
     private static Task<Portfolio> LoadAsync(AppDbContext dbContext, Guid id, CancellationToken cancellationToken) =>
         dbContext.Portfolios.Include(x => x.Transactions).SingleAsync(x => x.Id == id, cancellationToken);

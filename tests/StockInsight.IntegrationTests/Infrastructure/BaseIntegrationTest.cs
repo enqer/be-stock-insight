@@ -7,6 +7,7 @@ using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.Instruments;
+using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Infrastructure.Macro;
@@ -46,6 +47,28 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
             dbContext.DailyPrices.AddRange(closes.Select(x => DailyPrice.Create(stock.Id, x.Date, x.Close, volume: null)));
         });
         return ticker;
+    }
+
+    protected async Task<TestUser> SeedUserAsync()
+    {
+        var user = TestUser.Unique();
+        await SeedAsync(dbContext => dbContext.Users.Add(User.Create(user.Id, user.UserName, user.Email, DateTimeOffset.UtcNow)));
+        return user;
+    }
+
+    protected async Task<Guid> SeedPortfolioAsync(TestUser owner, Action<Portfolio> recordHistory)
+    {
+        var portfolio = Portfolio.Create("Portfel testowy", owner.Id);
+        recordHistory(portfolio);
+        await SeedAsync(dbContext => dbContext.Portfolios.Add(portfolio));
+        return portfolio.Id;
+    }
+
+    protected async Task<Guid> InstrumentIdAsync(string ticker)
+    {
+        await using var dbContext = CreateDbContext();
+        var symbol = new Ticker(ticker);
+        return await dbContext.Instruments.Where(x => x.Ticker == symbol).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken);
     }
 
     protected async Task SeedAsync(Action<AppDbContext> addEntities)
