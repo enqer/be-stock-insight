@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using StockInsight.Features.Common.Endpoints;
 
@@ -13,12 +13,12 @@ public static partial class AddTrade
     }
 
     public sealed record Request(
-        [Required] Side Side,
-        [Required] DateOnly Date,
-        [Required] string Ticker,
-        [Required] decimal Quantity,
-        [Required] decimal Price,
-        [Required] decimal Fee);
+        [property: JsonRequired] Side Side,
+        [property: JsonRequired] DateOnly Date,
+        [property: JsonRequired] string Ticker,
+        [property: JsonRequired] decimal Quantity,
+        [property: JsonRequired] decimal Price,
+        [property: JsonRequired] decimal Fee);
 
     internal sealed class Endpoint : IEndpoint
     {

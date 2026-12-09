@@ -8,6 +8,7 @@ using StockInsight.Domain.Aggregates.Macro;
 using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Sectors;
 using StockInsight.Domain.Aggregates.Users;
+using StockInsight.Domain.Aggregates.Watchlists;
 
 namespace StockInsight.Infrastructure.Persistence;
 
@@ -28,6 +29,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<DecisionVerdict> DecisionVerdicts => Set<DecisionVerdict>();
     public DbSet<DecisionRankingEntry> DecisionRankingEntries => Set<DecisionRankingEntry>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<WatchlistEntry> WatchlistEntries => Set<WatchlistEntry>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseSnakeCaseNamingConvention();
 

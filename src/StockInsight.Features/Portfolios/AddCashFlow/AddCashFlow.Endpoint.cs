@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using StockInsight.Features.Common.Endpoints;
 
@@ -13,9 +13,9 @@ public static partial class AddCashFlow
     }
 
     public sealed record Request(
-        [Required] Direction Direction,
-        [Required] DateOnly Date,
-        [Required] decimal Amount);
+        [property: JsonRequired] Direction Direction,
+        [property: JsonRequired] DateOnly Date,
+        [property: JsonRequired] decimal Amount);
 
     internal sealed class Endpoint : IEndpoint
     {

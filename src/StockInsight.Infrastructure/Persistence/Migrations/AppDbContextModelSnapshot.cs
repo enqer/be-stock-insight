@@ -664,6 +664,29 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StockInsight.Domain.Aggregates.Watchlists.WatchlistEntry", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.HasKey("UserId", "InstrumentId")
+                        .HasName("pk_watchlist_entries");
+
+                    b.HasIndex("InstrumentId")
+                        .HasDatabaseName("ix_watchlist_entries_instrument_id");
+
+                    b.ToTable("watchlist_entries", (string)null);
+                });
+
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.BankStatement", b =>
                 {
                     b.HasBaseType("StockInsight.Domain.Aggregates.Companies.Statement");
@@ -1062,6 +1085,23 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_transactions_users_updated_by_id");
+                });
+
+            modelBuilder.Entity("StockInsight.Domain.Aggregates.Watchlists.WatchlistEntry", b =>
+                {
+                    b.HasOne("StockInsight.Domain.Aggregates.Instruments.Instrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_watchlist_entries_instruments_instrument_id");
+
+                    b.HasOne("StockInsight.Domain.Aggregates.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_watchlist_entries_users_user_id");
                 });
 
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.Company", b =>
