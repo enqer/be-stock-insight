@@ -10,6 +10,8 @@ public class FinancialProvider(IOptions<FinancialProviderOptions> options, Playw
 {
     private static readonly Dictionary<string, string> _tickerOverrides = new()
     {
+        ["ingbsk"] = "ING",
+        ["mlsystem"] = "MLS",
         ["regnon"] = "REG",
     };
 
