@@ -24,6 +24,7 @@ public static class DependencyInjection
         }
 
         services.TryAddScoped<DecisionUniverseLoader>();
+        services.AddMemoryCache();
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 

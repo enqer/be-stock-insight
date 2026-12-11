@@ -1,4 +1,4 @@
-namespace StockInsight.Features.Instruments.GetInstrumentValuation.Enums;
+namespace StockInsight.Features.Instruments.Common.Fundamentals.Enums;
 
 public enum ValuationMultiple
 {

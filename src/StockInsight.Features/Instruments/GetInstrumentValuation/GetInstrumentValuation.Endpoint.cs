@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using StockInsight.Features.Common.Endpoints;
-using StockInsight.Features.Instruments.GetInstrumentValuation.Enums;
+using StockInsight.Features.Instruments.Common.Fundamentals.Enums;
 
 namespace StockInsight.Features.Instruments.GetInstrumentValuation;
 

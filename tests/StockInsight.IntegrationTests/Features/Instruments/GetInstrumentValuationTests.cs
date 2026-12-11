@@ -2,7 +2,7 @@ using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Tests.Builders;
 using StockInsight.Features.Instruments.GetInstrumentValuation;
-using StockInsight.Features.Instruments.GetInstrumentValuation.Enums;
+using StockInsight.Features.Instruments.Common.Fundamentals.Enums;
 using StockInsight.IntegrationTests.Infrastructure;
 
 namespace StockInsight.IntegrationTests.Features.Instruments;
