@@ -568,6 +568,14 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("quantity");
 
+                    b.Property<int?>("SplitNewShares")
+                        .HasColumnType("integer")
+                        .HasColumnName("split_new_shares");
+
+                    b.Property<int?>("SplitOldShares")
+                        .HasColumnType("integer")
+                        .HasColumnName("split_old_shares");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -596,6 +604,10 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
 
                     b.ToTable("transactions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_transactions_dividend_has_instrument", "kind <> 5 OR instrument_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_transactions_split_has_share_counts", "(kind = 6) = (instrument_id IS NOT NULL AND split_old_shares IS NOT NULL AND split_new_shares IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_transactions_trade_has_instrument", "(kind IN (3, 4)) = (instrument_id IS NOT NULL AND quantity IS NOT NULL AND price IS NOT NULL)");
                         });
                 });

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.ValueObjects;
@@ -6,6 +5,8 @@ using StockInsight.Features.Common.Handlers;
 using StockInsight.Features.Instruments.Common.Fundamentals;
 using StockInsight.Features.Instruments.Common.Fundamentals.Enums;
 using StockInsight.Features.Instruments.Common.Fundamentals.Models;
+using StockInsight.Features.Instruments.Common.Prices;
+using StockInsight.Features.Instruments.GetInstrumentValuation.Models;
 using StockInsight.Infrastructure.Persistence;
 
 namespace StockInsight.Features.Instruments.GetInstrumentValuation;
@@ -31,39 +32,25 @@ public static partial class GetInstrumentValuation
         ValuationMultiple.DividendYield,
     ];
 
-    internal sealed class Handler(AppDbContext dbContext) : IHandler
+    internal sealed class Handler(ISqlRepository sql) : IHandler
     {
         public async Task<Response> HandleAsync(string ticker, ValuationMultiple? multiple, CancellationToken cancellationToken)
         {
-            var symbol = new Ticker(ticker);
-            var stock = await dbContext.Instruments.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Ticker == symbol && x.CompanyId != null, cancellationToken);
-            if (stock is null)
+            if (await sql.QuerySingleOrDefaultAsync<StockRow>(StockRow.Sql, new { Ticker = new Ticker(ticker).Symbol }, cancellationToken) is not { } stock)
             {
                 return new Response(Multiple: null, AvailableMultiples: [], Points: []);
             }
 
-            var profile = await dbContext.Companies.AsNoTracking()
-                .Where(x => x.Id == stock.CompanyId)
-                .Select(x => x.FinancialProfile)
-                .SingleAsync(cancellationToken);
-            var availableMultiples = AvailableMultiples(profile);
+            var availableMultiples = AvailableMultiples(stock.FinancialProfile);
             var selectedMultiple = multiple ?? availableMultiples[0];
             if (!availableMultiples.Contains(selectedMultiple))
             {
                 return new Response(selectedMultiple, availableMultiples, Points: []);
             }
 
-            var statements = await dbContext.Statements.AsNoTracking()
-                .Where(x => x.CompanyId == stock.CompanyId)
-                .Where(x => x.PublishedAt == null || x.PublishedAt <= x.FetchedAt)
-                .ToListAsync(cancellationToken);
+            var statements = await PublishedStatements.OfCompanyAsync(sql, stock.CompanyId, stock.FinancialProfile, cancellationToken);
             var newestVersionPerPeriod = FundamentalTimeline.NewestVersionPerPeriod(statements);
-            var closesOldestFirst = await dbContext.DailyPrices.AsNoTracking()
-                .Where(x => x.InstrumentId == stock.Id)
-                .OrderBy(x => x.Date)
-                .Select(x => new { x.Date, x.Close })
-                .ToListAsync(cancellationToken);
+            var closesOldestFirst = await sql.QueryAsync<CloseRow>(CloseRow.Sql, new { stock.InstrumentId }, cancellationToken);
 
             var points = DailyValues(selectedMultiple, newestVersionPerPeriod, [.. closesOldestFirst.Select(x => (x.Date, x.Close))]);
             return new Response(selectedMultiple, availableMultiples, points);

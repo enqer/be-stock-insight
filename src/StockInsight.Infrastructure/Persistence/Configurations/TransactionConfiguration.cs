@@ -10,9 +10,18 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
 {
     public void Configure(EntityTypeBuilder<Transaction> builder)
     {
-        builder.ToTable(x => x.HasCheckConstraint(
-            "ck_transactions_trade_has_instrument",
-            $"(kind IN ({(int)TransactionKind.Buy}, {(int)TransactionKind.Sell})) = (instrument_id IS NOT NULL AND quantity IS NOT NULL AND price IS NOT NULL)"));
+        builder.ToTable(x =>
+        {
+            x.HasCheckConstraint(
+                "ck_transactions_trade_has_instrument",
+                $"(kind IN ({(int)TransactionKind.Buy}, {(int)TransactionKind.Sell})) = (instrument_id IS NOT NULL AND quantity IS NOT NULL AND price IS NOT NULL)");
+            x.HasCheckConstraint(
+                "ck_transactions_dividend_has_instrument",
+                $"kind <> {(int)TransactionKind.Dividend} OR instrument_id IS NOT NULL");
+            x.HasCheckConstraint(
+                "ck_transactions_split_has_share_counts",
+                $"(kind = {(int)TransactionKind.Split}) = (instrument_id IS NOT NULL AND split_old_shares IS NOT NULL AND split_new_shares IS NOT NULL)");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
 

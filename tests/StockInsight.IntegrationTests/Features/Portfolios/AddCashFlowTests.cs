@@ -28,6 +28,42 @@ public sealed class AddCashFlowTests(IntegrationTestWebAppFactory factory) : Bas
     }
 
     [Fact]
+    public async Task Should_AcceptDeposit_When_DatedTomorrowInUtc()
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, 1_000m));
+        var tomorrowInUtc = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        using var client = CreateClient(owner);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/portfolios/{portfolioId}/cash-flows", new AddCashFlow.Request(AddCashFlow.Direction.Deposit, tomorrowInUtc, 250m), ApiJson, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Should_RejectWithoutRecording_When_DepositIsDatedInFuture()
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, 1_000m));
+        var dayAfterTomorrowInUtc = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(1)).AddDays(2);
+        using var client = CreateClient(owner);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/portfolios/{portfolioId}/cash-flows", new AddCashFlow.Request(AddCashFlow.Direction.Deposit, dayAfterTomorrowInUtc, 250m), ApiJson, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var portfolio = await client.GetFromJsonAsync<GetPortfolio.Response>($"/portfolios/{portfolioId}", ApiJson, TestContext.Current.CancellationToken);
+        portfolio.ShouldNotBeNull().Cash.ShouldBe(1_000m);
+    }
+
+    [Fact]
     public async Task Should_ReturnBadRequest_When_WithdrawalExceedsCash()
     {
         // Arrange

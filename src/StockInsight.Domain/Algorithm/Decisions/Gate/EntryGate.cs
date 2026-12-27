@@ -1,6 +1,7 @@
 using System.Globalization;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions.Enums;
+using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions.Models;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Models;
 
@@ -17,6 +18,8 @@ public static class EntryGate
         new DilutionCondition(),
         new EarningsAnomalyCondition(),
     ];
+
+    public static IReadOnlyList<ConditionCheck> CheckAll(DecisionPoint point) => [.. _conditions.Select(x => x.Check(point))];
 
     public static GateVerdict Evaluate(DecisionPoint point)
     {

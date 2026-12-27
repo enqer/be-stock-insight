@@ -10,6 +10,12 @@ public sealed class PortfolioTests
     private static readonly DateOnly _wednesday = new(2026, 11, 11);
     private static readonly Guid _lpp = Guid.CreateVersion7();
 
+    private static void WaitForNextMillisecondSoNextTransactionIdIsLater()
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        SpinWait.SpinUntil(() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() > now);
+    }
+
     private static Portfolio Funded(decimal cash, DateOnly? on = null)
     {
         var portfolio = Portfolio.Create("Portfel modelowy", User.SystemId);
@@ -33,6 +39,147 @@ public sealed class PortfolioTests
         holdings.Cash.ShouldBe(100_000m - 30_117m - 16_062.4m + 17_000m - 66.3m);
         holdings.Positions.ShouldBe(new Dictionary<Guid, decimal> { [_lpp] = 2m });
         portfolio.Transactions.Count.ShouldBe(4);
+    }
+
+    [Fact]
+    public void Should_KeepAverageCostIncludingBuyFees_When_SellingPartOfPosition()
+    {
+        // Arrange
+        var portfolio = Funded(100_000m);
+        portfolio.Buy(_monday, _lpp, 2m, 15_000m, 117m);
+        portfolio.Buy(_tuesday, _lpp, 1m, 16_000m, 62.4m);
+
+        // Act
+        portfolio.Sell(_wednesday, _lpp, 1m, 17_000m, 66.3m);
+
+        // Assert
+        portfolio.CostBasis()[_lpp].ShouldBe((30_117m + 16_062.4m) * 2 / 3);
+    }
+
+    [Fact]
+    public void Should_HaveNoCostBasis_When_WholePositionIsSold()
+    {
+        // Arrange
+        var portfolio = Funded(100_000m);
+        portfolio.Buy(_monday, _lpp, 2m, 15_000m, 117m);
+
+        // Act
+        portfolio.Sell(_tuesday, _lpp, 2m, 16_000m, 62.4m);
+
+        // Assert
+        portfolio.CostBasis().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Should_CountSameDayBuysBeforeSells_When_SaleIsRecordedFirst()
+    {
+        // Arrange
+        var portfolio = Funded(100_000m);
+        portfolio.Buy(_monday, _lpp, 1m, 100m, 0m);
+
+        // Act
+        portfolio.Sell(_tuesday, _lpp, 1m, 150m, 0m);
+        portfolio.Buy(_tuesday, _lpp, 1m, 200m, 0m);
+
+        // Assert
+        portfolio.CostBasis()[_lpp].ShouldBe(150m);
+    }
+
+    [Fact]
+    public void Should_CountCashActuallyPaid_When_TradeAmountIsRoundedToGrosz()
+    {
+        // Arrange
+        var portfolio = Funded(100m);
+
+        // Act
+        portfolio.Buy(_monday, _lpp, 1m, 0.335m, 0m);
+        portfolio.Buy(_monday, _lpp, 1m, 0.335m, 0m);
+        portfolio.Buy(_monday, _lpp, 1m, 0.335m, 0m);
+
+        // Assert
+        portfolio.Holdings().Cash.ShouldBe(98.98m);
+        portfolio.CostBasis()[_lpp].ShouldBe(1.02m);
+    }
+
+    [Fact]
+    public void Should_MultiplyQuantityAndKeepCost_When_SharesAreSplit()
+    {
+        // Arrange
+        var portfolio = Funded(10_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 342m, 0m);
+
+        // Act
+        portfolio.SplitShares(_tuesday, _lpp, 1, 10);
+
+        // Assert
+        portfolio.Holdings().Positions[_lpp].ShouldBe(100m);
+        portfolio.Holdings().Cash.ShouldBe(6_580m);
+        portfolio.CostBasis()[_lpp].ShouldBe(3_420m);
+    }
+
+    [Fact]
+    public void Should_SplitBeforeSameDayTrades_When_SameDayBuyIsRecordedFirst()
+    {
+        // Arrange
+        var portfolio = Funded(10_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 342m, 0m);
+
+        // Act
+        portfolio.Buy(_tuesday, _lpp, 20m, 35m, 0m);
+        WaitForNextMillisecondSoNextTransactionIdIsLater();
+        portfolio.SplitShares(_tuesday, _lpp, 1, 10);
+        portfolio.Sell(_tuesday, _lpp, 60m, 36m, 0m);
+
+        // Assert
+        portfolio.Holdings().Positions[_lpp].ShouldBe(60m);
+        portfolio.CostBasis()[_lpp].ShouldBe(2_060m);
+    }
+
+    [Fact]
+    public void Should_RoundSharesDownToLedgerPrecision_When_ConsolidationLeavesFraction()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 20m, 10m, 0m);
+
+        // Act
+        portfolio.SplitShares(_tuesday, _lpp, 3, 1);
+
+        // Assert
+        portfolio.Holdings().Positions[_lpp].ShouldBe(6.666666m);
+        portfolio.CostBasis()[_lpp].ShouldBe(200m);
+    }
+
+    [Fact]
+    public void Should_AddDividendToCashWithoutChangingPositionOrCost()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 50m, 0m);
+
+        // Act
+        portfolio.ReceiveDividend(_tuesday, _lpp, 30m);
+
+        // Assert
+        portfolio.Holdings().Cash.ShouldBe(530m);
+        portfolio.Holdings().Positions[_lpp].ShouldBe(10m);
+        portfolio.CostBasis()[_lpp].ShouldBe(500m);
+    }
+
+    [Fact]
+    public void Should_AcceptDividend_When_PositionWasSoldBeforePayment()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 50m, 0m);
+        portfolio.Sell(_tuesday, _lpp, 10m, 60m, 0m);
+
+        // Act
+        portfolio.ReceiveDividend(_wednesday, _lpp, 30m);
+
+        // Assert
+        portfolio.Holdings().Cash.ShouldBe(1_130m);
+        portfolio.Holdings().Positions.ShouldBeEmpty();
     }
 
     [Fact]
@@ -111,6 +258,23 @@ public sealed class PortfolioTests
 
         // Assert
         Should.Throw<InvalidOperationException>(act);
+    }
+
+    [Fact]
+    public void Should_RejectDeletion_When_LaterSplitNeedsTheBoughtShares()
+    {
+        // Arrange
+        var portfolio = Funded(10_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 342m, 0m);
+        var buy = portfolio.Transactions.Last();
+        portfolio.SplitShares(_tuesday, _lpp, 1, 10);
+
+        // Act
+        var act = () => portfolio.DeleteTransaction(buy.Id);
+
+        // Assert
+        Should.Throw<InvalidOperationException>(act);
+        portfolio.Holdings().Positions[_lpp].ShouldBe(100m);
     }
 
     [Fact]
@@ -212,6 +376,10 @@ public sealed class PortfolioTests
         var buyingQuantityWithTooManyDecimalPlaces = () => portfolio.Buy(_monday, _lpp, 0.1234567m, 1m, 0m);
         var buyingWithFeeFractionOfGrosz = () => portfolio.Buy(_monday, _lpp, 1m, 1m, 0.001m);
         var buyingTradeWorthLessThanGrosz = () => portfolio.Buy(_monday, _lpp, 0.01m, 0.123m, 0m);
+        var splittingUnheldPosition = () => portfolio.SplitShares(_monday, _lpp, 1, 10);
+        var splittingWithoutChange = () => portfolio.SplitShares(_monday, _lpp, 2, 2);
+        var splittingIntoZeroShares = () => portfolio.SplitShares(_monday, _lpp, 1, 0);
+        var receivingNegativeDividend = () => portfolio.ReceiveDividend(_monday, _lpp, -1m);
 
         // Assert
         Should.Throw<InvalidOperationException>(sellingUnheldPosition);
@@ -222,6 +390,10 @@ public sealed class PortfolioTests
         Should.Throw<ArgumentOutOfRangeException>(buyingQuantityWithTooManyDecimalPlaces);
         Should.Throw<ArgumentOutOfRangeException>(buyingWithFeeFractionOfGrosz);
         Should.Throw<ArgumentOutOfRangeException>(buyingTradeWorthLessThanGrosz);
+        Should.Throw<InvalidOperationException>(splittingUnheldPosition);
+        Should.Throw<ArgumentException>(splittingWithoutChange);
+        Should.Throw<ArgumentOutOfRangeException>(splittingIntoZeroShares);
+        Should.Throw<ArgumentOutOfRangeException>(receivingNegativeDividend);
         portfolio.Holdings().Cash.ShouldBe(1_000m);
         portfolio.Transactions.Count.ShouldBe(1);
     }

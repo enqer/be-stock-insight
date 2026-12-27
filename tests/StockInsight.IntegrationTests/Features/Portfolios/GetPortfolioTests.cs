@@ -33,6 +33,7 @@ public sealed class GetPortfolioTests(IntegrationTestWebAppFactory factory) : Ba
         portfolio.NetDeposits.ShouldBe(1_000m);
         var position = portfolio.Positions.ShouldHaveSingleItem();
         (position.Ticker, position.Quantity, position.PriceDate, position.Close, position.Value).ShouldBe((ticker, 10m, (DateOnly?)_tuesday, (decimal?)12.5m, (decimal?)125m));
+        (position.Cost, position.Profit).ShouldBe((101m, (decimal?)24m));
         portfolio.Value.ShouldBe(1_024m);
         portfolio.Profit.ShouldBe(24m);
         portfolio.Transactions.Select(x => x.Ticker).ShouldBe([null, ticker], ignoreOrder: true);

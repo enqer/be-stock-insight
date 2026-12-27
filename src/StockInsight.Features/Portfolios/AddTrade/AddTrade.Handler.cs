@@ -11,11 +11,17 @@ namespace StockInsight.Features.Portfolios.AddTrade;
 
 public static partial class AddTrade
 {
-    internal sealed class Handler(AppDbContext dbContext, ICurrentUser currentUser) : IHandler
+    internal sealed class Handler(AppDbContext dbContext, ICurrentUser currentUser, TimeProvider time) : IHandler
     {
         public async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
             Guid portfolioId, Request request, CancellationToken cancellationToken)
         {
+            var latestLocalDateAnywhere = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime).AddDays(1);
+            if (request.Date > latestLocalDateAnywhere)
+            {
+                return TypedResults.Problem($"date {request.Date:yyyy-MM-dd} is in the future", statusCode: StatusCodes.Status400BadRequest);
+            }
+
             if (await StockIdAsync(request.Ticker, cancellationToken) is not { } stockId)
             {
                 return TypedResults.Problem($"no stock with ticker '{request.Ticker}'", statusCode: StatusCodes.Status400BadRequest);

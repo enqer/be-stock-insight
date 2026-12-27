@@ -29,6 +29,34 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
 
     public PortfolioHoldings Holdings() => Replay(Active);
 
+    public IReadOnlyDictionary<Guid, decimal> CostBasis()
+    {
+        var quantities = new Dictionary<Guid, decimal>();
+        var costs = new Dictionary<Guid, decimal>();
+        var positionChangesSplitsThenBuysThenSellsWithinDay = Active
+            .Where(x => x.Kind is TransactionKind.Buy or TransactionKind.Sell or TransactionKind.Split)
+            .OrderBy(x => x.Date)
+            .ThenBy(x => x.Kind != TransactionKind.Split)
+            .ThenBy(x => x.Kind == TransactionKind.Sell)
+            .ThenBy(x => x.Id);
+        foreach (var transaction in positionChangesSplitsThenBuysThenSellsWithinDay)
+        {
+            var instrument = transaction.InstrumentId!.Value;
+            var held = quantities.GetValueOrDefault(instrument);
+            var heldAfter = transaction.QuantityAfter(held);
+            var cost = costs.GetValueOrDefault(instrument);
+            quantities[instrument] = heldAfter;
+            costs[instrument] = transaction.Kind switch
+            {
+                TransactionKind.Buy => cost + transaction.Amount + transaction.Fee,
+                TransactionKind.Sell => heldAfter == 0 ? 0m : cost * heldAfter / held,
+                _ => cost,
+            };
+        }
+
+        return quantities.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => costs[x.Key]);
+    }
+
     public void Deposit(DateOnly date, decimal amount) => Add(Transaction.CashFlow(Id, date, TransactionKind.Deposit, amount));
 
     public void Withdraw(DateOnly date, decimal amount) => Add(Transaction.CashFlow(Id, date, TransactionKind.Withdrawal, amount));
@@ -36,6 +64,10 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
     public void Buy(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee) => Add(Transaction.Trade(Id, date, TransactionKind.Buy, instrumentId, quantity, price, fee));
 
     public void Sell(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee) => Add(Transaction.Trade(Id, date, TransactionKind.Sell, instrumentId, quantity, price, fee));
+
+    public void ReceiveDividend(DateOnly date, Guid instrumentId, decimal amount) => Add(Transaction.Dividend(Id, date, instrumentId, amount));
+
+    public void SplitShares(DateOnly date, Guid instrumentId, int oldShares, int newShares) => Add(Transaction.Split(Id, date, instrumentId, oldShares, newShares));
 
     public void DeleteTransaction(Guid transactionId)
     {
@@ -69,15 +101,19 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
     {
         var cash = 0m;
         var positionsInOpeningOrder = new OrderedDictionary<Guid, decimal>();
-        var transactionsByDay = transactions.OrderBy(x => x.Date).ThenBy(x => x.Id).GroupBy(x => x.Date);
-        foreach (var day in transactionsByDay)
+        var transactionsByDaySplitsFirst = transactions
+            .OrderBy(x => x.Date)
+            .ThenBy(x => x.Kind != TransactionKind.Split)
+            .ThenBy(x => x.Id)
+            .GroupBy(x => x.Date);
+        foreach (var day in transactionsByDaySplitsFirst)
         {
             foreach (var transaction in day)
             {
                 cash += transaction.CashChange;
-                if (transaction.InstrumentId is { } instrument)
+                if (transaction.InstrumentId is { } instrument && transaction.Kind != TransactionKind.Dividend)
                 {
-                    positionsInOpeningOrder[instrument] = positionsInOpeningOrder.GetValueOrDefault(instrument) + transaction.QuantityChange;
+                    positionsInOpeningOrder[instrument] = transaction.QuantityAfter(positionsInOpeningOrder.GetValueOrDefault(instrument));
                 }
             }
 

@@ -45,7 +45,71 @@ public static class FundamentalFormulas
     public static double? NetProfitGrowthPercent(KnownFundamentals known) =>
         GrowthPercent(LastFourQuartersSum(known, x => x.NetProfit), Sum(known.PreviousFourQuarters, x => x.NetProfit));
 
+    public static ProfitBridge? ProfitBridgeOf(KnownFundamentals known)
+    {
+        if (Sum(known.LastFourQuarters, Revenue) is not { } revenue || revenue <= 0
+            || Sum(known.PreviousFourQuarters, Revenue) is not { } previousRevenue || previousRevenue <= 0
+            || Sum(known.LastFourQuarters, ProfitOnSales) is not { } profitOnSales
+            || Sum(known.PreviousFourQuarters, ProfitOnSales) is not { } previousProfitOnSales
+            || Sum(known.LastFourQuarters, Ebit) is not { } ebit
+            || Sum(known.PreviousFourQuarters, Ebit) is not { } previousEbit
+            || Sum(known.LastFourQuarters, x => x.NetProfit) is not { } netProfit
+            || Sum(known.PreviousFourQuarters, x => x.NetProfit) is not { } previousNetProfit
+            || Sum(known.LastFourQuarters, DiscontinuedOperationsOrZero) is not { } discontinued
+            || Sum(known.PreviousFourQuarters, DiscontinuedOperationsOrZero) is not { } previousDiscontinued)
+        {
+            return null;
+        }
+
+        var (basis, marginProfit, previousMarginProfit) =
+            Sum(known.LastFourQuarters, GrossProfitOnSales) is { } grossProfit
+            && Sum(known.PreviousFourQuarters, GrossProfitOnSales) is { } previousGrossProfit
+                ? (MarginBasis.GrossProfitOnSales, grossProfit, previousGrossProfit)
+                : (MarginBasis.ProfitOnSales, profitOnSales, previousProfitOnSales);
+        var margin = marginProfit / revenue;
+        var previousMargin = previousMarginProfit / previousRevenue;
+        var isMarginSplit = margin > 0 && previousMargin > 0;
+
+        List<BridgeFactor> factors = isMarginSplit
+            ?
+            [
+                new(BridgeFactorKind.Revenue, (revenue - previousRevenue) * (margin + previousMargin) / 2),
+                new(BridgeFactorKind.Margin, (margin - previousMargin) * (revenue + previousRevenue) / 2),
+            ]
+            : [new(BridgeFactorKind.MarginProfit, marginProfit - previousMarginProfit)];
+        if (basis == MarginBasis.GrossProfitOnSales)
+        {
+            factors.Add(new(BridgeFactorKind.SellingAndAdministrativeCosts, (profitOnSales - marginProfit) - (previousProfitOnSales - previousMarginProfit)));
+        }
+
+        factors.Add(new(BridgeFactorKind.OtherOperating, (ebit - profitOnSales) - (previousEbit - previousProfitOnSales)));
+        factors.Add(new(BridgeFactorKind.FinanceAndTax, (netProfit - discontinued - ebit) - (previousNetProfit - previousDiscontinued - previousEbit)));
+        if (discontinued != 0 || previousDiscontinued != 0)
+        {
+            factors.Add(new(BridgeFactorKind.DiscontinuedOperations, discontinued - previousDiscontinued));
+        }
+
+        return new ProfitBridge(
+            known.LatestReport.Period,
+            basis,
+            previousNetProfit,
+            netProfit,
+            previousRevenue,
+            revenue,
+            previousMargin,
+            margin,
+            factors);
+    }
+
     private static double? Revenue(Statement statement) => (statement as StandardStatement)?.Revenue;
+
+    private static double? Ebit(Statement statement) => (statement as StandardStatement)?.Ebit;
+
+    private static double? ProfitOnSales(Statement statement) => (statement as StandardStatement)?.ProfitOnSales;
+
+    private static double? GrossProfitOnSales(Statement statement) => (statement as StandardStatement)?.GrossProfitOnSales;
+
+    private static double? DiscontinuedOperationsOrZero(Statement statement) => statement.DiscontinuedOperations ?? 0.0;
 
     private static double? Ratio(double? valueInZloty, double? denominatorInStatementUnits)
     {

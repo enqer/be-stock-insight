@@ -7,8 +7,11 @@ using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.Instruments;
+using StockInsight.Domain.Aggregates.Macro;
+using StockInsight.Domain.Aggregates.Macro.Enums;
 using StockInsight.Domain.Aggregates.Portfolios;
 using StockInsight.Domain.Aggregates.Users;
+using StockInsight.Domain.Algorithm.Calculations.Inputs.Market;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Persistence;
@@ -69,6 +72,31 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
         await using var dbContext = CreateDbContext();
         var symbol = new Ticker(ticker);
         return await dbContext.Instruments.Where(x => x.Ticker == symbol).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    protected async Task<(Guid BetaIndexId, Guid ReferenceRateId)> EnsureBetaIndexAndReferenceRateAsync()
+    {
+        await using var dbContext = CreateDbContext();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var indexTicker = new Ticker(MarketConstants.BetaIndexTicker);
+        var betaIndex = await dbContext.Instruments.SingleOrDefaultAsync(x => x.Ticker == indexTicker, cancellationToken);
+        if (betaIndex is null)
+        {
+            betaIndex = Instrument.Index(indexTicker, MarketConstants.BetaIndexTicker);
+            dbContext.Instruments.Add(betaIndex);
+        }
+
+        var referenceRate = await dbContext.MacroIndicators.SingleOrDefaultAsync(
+            x => x.Country == RiskFreeRateIndicator.Country && x.Code == RiskFreeRateIndicator.NbpReferenceRateCode, cancellationToken);
+        if (referenceRate is null)
+        {
+            referenceRate = MacroIndicator.Create(RiskFreeRateIndicator.Country, RiskFreeRateIndicator.NbpReferenceRateCode);
+            referenceRate.Describe("Stopa referencyjna NBP", MacroIndicatorKind.Rate, MacroUnit.Percent);
+            dbContext.MacroIndicators.Add(referenceRate);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return (betaIndex.Id, referenceRate.Id);
     }
 
     protected async Task SeedAsync(Action<AppDbContext> addEntities)

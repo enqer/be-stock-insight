@@ -16,10 +16,28 @@ public static partial class GetPortfolio
         IReadOnlyList<Position> Positions,
         IReadOnlyList<TransactionEntry> Transactions);
 
-    public sealed record Position(Guid InstrumentId, string Ticker, string Name, decimal Quantity, DateOnly? PriceDate, decimal? Close, decimal? Value);
+    public sealed record Position(
+        Guid InstrumentId,
+        string Ticker,
+        string Name,
+        decimal Quantity,
+        decimal Cost,
+        DateOnly? PriceDate,
+        decimal? Close,
+        decimal? Value,
+        decimal? Profit);
 
     public sealed record TransactionEntry(
-        Guid Id, DateOnly Date, TransactionKind Kind, string? Ticker, decimal? Quantity, decimal? Price, decimal Amount, decimal Fee);
+        Guid Id,
+        DateOnly Date,
+        TransactionKind Kind,
+        string? Ticker,
+        decimal? Quantity,
+        decimal? Price,
+        decimal Amount,
+        decimal Fee,
+        int? SplitOldShares,
+        int? SplitNewShares);
 
     internal sealed class Endpoint : IEndpoint
     {

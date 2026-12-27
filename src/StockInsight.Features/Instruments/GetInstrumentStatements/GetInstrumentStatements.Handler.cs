@@ -1,31 +1,25 @@
-using Microsoft.EntityFrameworkCore;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Features.Common.Handlers;
+using StockInsight.Features.Instruments.Common.Fundamentals;
+using StockInsight.Features.Instruments.GetInstrumentStatements.Models;
 using StockInsight.Infrastructure.Persistence;
 
 namespace StockInsight.Features.Instruments.GetInstrumentStatements;
 
 public static partial class GetInstrumentStatements
 {
-    internal sealed class Handler(AppDbContext dbContext) : IHandler
+    internal sealed class Handler(ISqlRepository sql) : IHandler
     {
         public async Task<IReadOnlyList<Response>> HandleAsync(string ticker, CancellationToken cancellationToken)
         {
-            var symbol = new Ticker(ticker);
-            var statements = await dbContext.Statements.AsNoTracking()
-                .Where(x => x.PublishedAt == null || x.PublishedAt <= x.FetchedAt)
-                .Where(x => dbContext.Instruments.Any(y => y.CompanyId == x.CompanyId && y.Ticker == symbol))
-                .ToListAsync(cancellationToken);
+            if (await sql.QuerySingleOrDefaultAsync<StockRow>(StockRow.Sql, new { Ticker = new Ticker(ticker).Symbol }, cancellationToken) is not { } stock)
+            {
+                return [];
+            }
 
-            return
-            [
-                .. statements
-                    .GroupBy(x => x.Period)
-                    .Select(x => x.MaxBy(y => y.FetchedAt)!)
-                    .OrderByDescending(x => x.Period)
-                    .Select(ToResponse),
-            ];
+            var statements = await PublishedStatements.OfCompanyAsync(sql, stock.CompanyId, stock.FinancialProfile, cancellationToken);
+            return [.. FundamentalTimeline.NewestVersionPerPeriod(statements).OrderByDescending(x => x.Period).Select(ToResponse)];
         }
     }
 

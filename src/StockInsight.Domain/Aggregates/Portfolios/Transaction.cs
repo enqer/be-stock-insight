@@ -21,6 +21,8 @@ public sealed class Transaction : AuditableEntity
     public decimal? Price { get; private init; }
     public decimal Amount { get; private init; }
     public decimal Fee { get; private init; }
+    public int? SplitOldShares { get; private init; }
+    public int? SplitNewShares { get; private init; }
 
     public decimal CashChange => Kind switch
     {
@@ -28,14 +30,19 @@ public sealed class Transaction : AuditableEntity
         TransactionKind.Withdrawal => -Amount,
         TransactionKind.Buy => -(Amount + Fee),
         TransactionKind.Sell => Amount - Fee,
+        TransactionKind.Dividend => Amount,
+        TransactionKind.Split => 0,
         _ => throw new InvalidOperationException($"unknown transaction kind {Kind}"),
     };
 
-    public decimal QuantityChange => Kind switch
+    public decimal QuantityAfter(decimal held) => Kind switch
     {
-        TransactionKind.Buy => Quantity!.Value,
-        TransactionKind.Sell => -Quantity!.Value,
-        _ => 0,
+        TransactionKind.Buy => held + Quantity!.Value,
+        TransactionKind.Sell => held - Quantity!.Value,
+        TransactionKind.Split when held > 0 =>
+            decimal.Round(held * SplitNewShares!.Value / SplitOldShares!.Value, QuantityDecimals, MidpointRounding.ToZero),
+        TransactionKind.Split => throw new InvalidOperationException($"no shares of instrument {InstrumentId} to split on {Date:yyyy-MM-dd}"),
+        _ => held,
     };
 
     public static decimal? TradableQuantity(decimal units, decimal price)
@@ -82,6 +89,43 @@ public sealed class Transaction : AuditableEntity
             Price = price,
             Amount = amount,
             Fee = fee,
+        };
+    }
+
+    internal static Transaction Dividend(Guid portfolioId, DateOnly date, Guid instrumentId, decimal amount)
+    {
+        EnsurePositive(amount, nameof(amount));
+        EnsureAtMostDecimals(amount, MoneyDecimals, nameof(amount));
+
+        return new Transaction
+        {
+            Id = Guid.CreateVersion7(),
+            PortfolioId = portfolioId,
+            Date = date,
+            Kind = TransactionKind.Dividend,
+            InstrumentId = instrumentId,
+            Amount = amount,
+        };
+    }
+
+    internal static Transaction Split(Guid portfolioId, DateOnly date, Guid instrumentId, int oldShares, int newShares)
+    {
+        EnsurePositive(oldShares, nameof(oldShares));
+        EnsurePositive(newShares, nameof(newShares));
+        if (oldShares == newShares)
+        {
+            throw new ArgumentException($"split {oldShares}:{newShares} does not change the number of shares", nameof(newShares));
+        }
+
+        return new Transaction
+        {
+            Id = Guid.CreateVersion7(),
+            PortfolioId = portfolioId,
+            Date = date,
+            Kind = TransactionKind.Split,
+            InstrumentId = instrumentId,
+            SplitOldShares = oldShares,
+            SplitNewShares = newShares,
         };
     }
 

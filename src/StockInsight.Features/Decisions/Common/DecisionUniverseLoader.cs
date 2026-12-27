@@ -17,6 +17,10 @@ namespace StockInsight.Features.Decisions.Common;
 internal sealed class DecisionUniverseLoader(AppDbContext dbContext)
 {
     public async Task<IReadOnlyList<AcceptedCompany>> LoadAsync(
+        string riskFreeRateCode, IReadOnlySet<string>? onlyTickers, DateOnly? knownOn, CancellationToken cancellationToken) =>
+        [.. (await EvaluateAsync(riskFreeRateCode, onlyTickers, knownOn, cancellationToken)).OfType<AcceptedCompany>()];
+
+    public async Task<IReadOnlyList<CompanyOutcome>> EvaluateAsync(
         string riskFreeRateCode, IReadOnlySet<string>? onlyTickers, DateOnly? knownOn, CancellationToken cancellationToken)
     {
         var indexPrices = await ReadBetaIndexPricesAsync(cancellationToken);
@@ -55,8 +59,7 @@ internal sealed class DecisionUniverseLoader(AppDbContext dbContext)
                     x.Stock.Ticker.Symbol,
                     () => InputsOf(statementsByCompanyId[x.Company.Id], pricesByInstrumentId[x.Stock.Id], knownOn),
                     indexPrices,
-                    riskFreeRate))
-                .OfType<AcceptedCompany>(),
+                    riskFreeRate)),
         ];
     }
 

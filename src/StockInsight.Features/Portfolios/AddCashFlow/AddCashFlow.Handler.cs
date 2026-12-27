@@ -9,11 +9,17 @@ namespace StockInsight.Features.Portfolios.AddCashFlow;
 
 public static partial class AddCashFlow
 {
-    internal sealed class Handler(AppDbContext dbContext, ICurrentUser currentUser) : IHandler
+    internal sealed class Handler(AppDbContext dbContext, ICurrentUser currentUser, TimeProvider time) : IHandler
     {
         public async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
             Guid portfolioId, Request request, CancellationToken cancellationToken)
         {
+            var latestLocalDateAnywhere = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime).AddDays(1);
+            if (request.Date > latestLocalDateAnywhere)
+            {
+                return TypedResults.Problem($"date {request.Date:yyyy-MM-dd} is in the future", statusCode: StatusCodes.Status400BadRequest);
+            }
+
             await using var databaseTransaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
             var portfolio = await LoadLockedAsync(portfolioId, cancellationToken);
             if (portfolio is null)

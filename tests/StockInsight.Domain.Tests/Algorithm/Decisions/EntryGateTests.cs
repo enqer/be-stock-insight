@@ -1,6 +1,7 @@
 using StockInsight.Domain.Algorithm.Decisions;
 using StockInsight.Domain.Algorithm.Decisions.Gate;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions;
+using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions.Enums;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
 using StockInsight.Domain.Tests.Builders;
 
@@ -19,6 +20,22 @@ public sealed class EntryGateTests
         // Assert
         verdict.Passed.ShouldBeTrue();
         verdict.Reason.ShouldBe(GateReason.Passed);
+    }
+
+    [Fact]
+    public void Should_CheckEveryConditionInContractOrder_When_AnEarlierConditionFails()
+    {
+        // Arrange
+        var point = _passing with { Quality = _passing.Quality with { DirectionCriteriaMet = 0, Dilution = null } };
+
+        // Act
+        var checks = EntryGate.CheckAll(point);
+
+        // Assert
+        checks.Select(x => x.Reason).ShouldBe(
+            [GateReason.NoWacc, GateReason.Direction, GateReason.RoicNotAboveWacc, GateReason.RoiicBelowWacc, GateReason.Dilution, GateReason.EarningsAnomaly]);
+        checks.Select(x => x.Status).ShouldBe(
+            [ConditionStatus.Passed, ConditionStatus.Failed, ConditionStatus.Passed, ConditionStatus.Passed, ConditionStatus.Skipped, ConditionStatus.Passed]);
     }
 
     [Fact]

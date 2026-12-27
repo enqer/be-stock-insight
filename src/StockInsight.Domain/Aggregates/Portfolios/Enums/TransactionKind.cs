@@ -6,4 +6,6 @@ public enum TransactionKind
     Withdrawal = 2,
     Buy = 3,
     Sell = 4,
+    Dividend = 5,
+    Split = 6,
 }

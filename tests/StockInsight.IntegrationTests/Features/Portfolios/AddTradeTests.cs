@@ -34,6 +34,44 @@ public sealed class AddTradeTests(IntegrationTestWebAppFactory factory) : BaseIn
     }
 
     [Fact]
+    public async Task Should_AcceptTrade_When_DatedTomorrowInUtc()
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var ticker = await SeedStockAsync(FinancialProfile.Standard, _ => []);
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, 1_000m));
+        var tomorrowInUtc = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        using var client = CreateClient(owner);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/portfolios/{portfolioId}/trades", new AddTrade.Request(AddTrade.Side.Buy, tomorrowInUtc, ticker, 4m, 25m, 1.50m), ApiJson, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Should_RejectWithoutRecording_When_TradeIsDatedInFuture()
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var ticker = await SeedStockAsync(FinancialProfile.Standard, _ => []);
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, 1_000m));
+        var dayAfterTomorrowInUtc = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(1)).AddDays(2);
+        using var client = CreateClient(owner);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/portfolios/{portfolioId}/trades", new AddTrade.Request(AddTrade.Side.Buy, dayAfterTomorrowInUtc, ticker, 4m, 25m, 1.50m), ApiJson, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var portfolio = await client.GetFromJsonAsync<GetPortfolio.Response>($"/portfolios/{portfolioId}", ApiJson, TestContext.Current.CancellationToken);
+        portfolio.ShouldNotBeNull().Positions.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Should_ReturnBadRequest_When_TickerIsNotAStock()
     {
         // Arrange

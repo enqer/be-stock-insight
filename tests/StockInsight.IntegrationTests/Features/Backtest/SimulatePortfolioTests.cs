@@ -1,10 +1,6 @@
 using StockInsight.Domain.Aggregates.DailyPrices;
-using StockInsight.Domain.Aggregates.Instruments;
 using StockInsight.Domain.Aggregates.Macro;
-using StockInsight.Domain.Aggregates.Macro.Enums;
 using StockInsight.Domain.Algorithm.Backtest;
-using StockInsight.Domain.Algorithm.Calculations.Inputs.Market;
-using StockInsight.Domain.ValueObjects;
 using StockInsight.Features.Backtest.SimulatePortfolio;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Time;
@@ -21,18 +17,14 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
         var decisionDates = BacktestCalendar.UpTo(MarketTime.Today(TimeProvider.System));
         var firstRateDecision = decisionDates[0];
         var latestRateDecision = decisionDates[^1];
+        var (betaIndexId, referenceRateId) = await EnsureBetaIndexAndReferenceRateAsync();
         await SeedAsync(dbContext =>
         {
-            var betaIndex = Instrument.Index(new Ticker(MarketConstants.BetaIndexTicker), MarketConstants.BetaIndexTicker);
-            var referenceRate = MacroIndicator.Create(RiskFreeRateIndicator.Country, RiskFreeRateIndicator.NbpReferenceRateCode);
-            referenceRate.Describe("Stopa referencyjna NBP", MacroIndicatorKind.Rate, MacroUnit.Percent);
-            dbContext.Instruments.Add(betaIndex);
-            dbContext.DailyPrices.Add(DailyPrice.Create(betaIndex.Id, decisionDates[0], 1000, volume: null));
-            dbContext.MacroIndicators.Add(referenceRate);
+            dbContext.DailyPrices.Add(DailyPrice.Create(betaIndexId, decisionDates[0], 1000, volume: null));
             dbContext.MacroIndicatorValues.AddRange(
-                MacroIndicatorValue.Create(referenceRate.Id, firstRateDecision, firstRateDecision, 4.5),
-                MacroIndicatorValue.Create(referenceRate.Id, latestRateDecision, latestRateDecision, 4.0),
-                MacroIndicatorValue.Create(referenceRate.Id, latestRateDecision, latestRateDecision.AddDays(1), 3.75));
+                MacroIndicatorValue.Create(referenceRateId, firstRateDecision, firstRateDecision, 4.5),
+                MacroIndicatorValue.Create(referenceRateId, latestRateDecision, latestRateDecision, 4.0),
+                MacroIndicatorValue.Create(referenceRateId, latestRateDecision, latestRateDecision.AddDays(1), 3.75));
         });
         using var client = CreateClient();
 
