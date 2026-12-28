@@ -5,6 +5,7 @@ namespace StockInsight.Domain.Algorithm.Calculations.Inputs.Market;
 public sealed class RiskFreeRate
 {
     private readonly RiskFreeRateEntry[] _history;
+    private readonly DateOnly[] _effectiveFrom;
 
     public RiskFreeRate(IEnumerable<RiskFreeRateEntry> history)
     {
@@ -26,12 +27,15 @@ public sealed class RiskFreeRate
                 throw new ArgumentException($"risk-free rate history dates must increase ({_history[i].From:yyyy-MM-dd})", nameof(history));
             }
         }
+
+        _effectiveFrom = [.. _history.Select(x => x.From)];
     }
 
     public double On(DateOnly date)
     {
-        var inEffectOnDate = _history.LastOrDefault(x => x.From <= date);
-        var earliest = _history[0];
-        return (inEffectOnDate ?? earliest).Rate;
+        var index = Array.BinarySearch(_effectiveFrom, date);
+        var inEffectOnDate = index >= 0 ? index : ~index - 1;
+        var earliest = 0;
+        return _history[Math.Max(inEffectOnDate, earliest)].Rate;
     }
 }

@@ -33,7 +33,7 @@ public static partial class GetScreenerVerdicts
 
         private async Task<IReadOnlyList<Response>> VerdictsOnAsync(DateOnly today, CancellationToken cancellationToken)
         {
-            var universe = await loader.LoadAsync(RiskFreeRateIndicator.NbpReferenceRateCode, onlyTickers: null, knownOn: today, cancellationToken);
+            var universe = await loader.LoadAsync(RiskFreeRateIndicator.TenYearBondYieldCode, onlyTickers: null, knownOn: today, cancellationToken);
             var pricing = new DatePricing(today, universe.ToDictionary(x => x.Ticker, x => x.Prices, StringComparer.Ordinal));
             var snapshot = SnapshotStep.Run(universe, today, StrategyRules.Production, pricing);
 

@@ -74,7 +74,7 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
         return await dbContext.Instruments.Where(x => x.Ticker == symbol).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken);
     }
 
-    protected async Task<(Guid BetaIndexId, Guid ReferenceRateId)> EnsureBetaIndexAndReferenceRateAsync()
+    protected async Task<(Guid BetaIndexId, Guid RiskFreeRateId)> EnsureBetaIndexAndRiskFreeRateAsync()
     {
         await using var dbContext = CreateDbContext();
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -86,17 +86,17 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
             dbContext.Instruments.Add(betaIndex);
         }
 
-        var referenceRate = await dbContext.MacroIndicators.SingleOrDefaultAsync(
-            x => x.Country == RiskFreeRateIndicator.Country && x.Code == RiskFreeRateIndicator.NbpReferenceRateCode, cancellationToken);
-        if (referenceRate is null)
+        var riskFreeRate = await dbContext.MacroIndicators.SingleOrDefaultAsync(
+            x => x.Country == RiskFreeRateIndicator.Country && x.Code == RiskFreeRateIndicator.TenYearBondYieldCode, cancellationToken);
+        if (riskFreeRate is null)
         {
-            referenceRate = MacroIndicator.Create(RiskFreeRateIndicator.Country, RiskFreeRateIndicator.NbpReferenceRateCode);
-            referenceRate.Describe("Stopa referencyjna NBP", MacroIndicatorKind.Rate, MacroUnit.Percent);
-            dbContext.MacroIndicators.Add(referenceRate);
+            riskFreeRate = MacroIndicator.Create(RiskFreeRateIndicator.Country, RiskFreeRateIndicator.TenYearBondYieldCode);
+            riskFreeRate.Describe("Rentowność obligacji skarbowych 10-letnich", MacroIndicatorKind.Rate, MacroUnit.Percent);
+            dbContext.MacroIndicators.Add(riskFreeRate);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return (betaIndex.Id, referenceRate.Id);
+        return (betaIndex.Id, riskFreeRate.Id);
     }
 
     protected async Task SeedAsync(Action<AppDbContext> addEntities)

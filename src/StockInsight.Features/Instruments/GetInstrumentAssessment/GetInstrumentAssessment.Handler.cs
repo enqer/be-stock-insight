@@ -31,7 +31,7 @@ public static partial class GetInstrumentAssessment
 
             var today = MarketTime.Today(time);
             var onlyThisStock = new HashSet<string>(StringComparer.Ordinal) { symbol.Symbol };
-            var outcome = (await loader.EvaluateAsync(RiskFreeRateIndicator.NbpReferenceRateCode, onlyThisStock, today, cancellationToken)).Single();
+            var outcome = (await loader.EvaluateAsync(RiskFreeRateIndicator.TenYearBondYieldCode, onlyThisStock, today, cancellationToken)).Single();
             if (outcome is RejectedCompany rejected)
             {
                 return new Response(AssessmentStatus.Rejected, rejected.Stage, rejected.Reason, LatestDecision: null, History: []);

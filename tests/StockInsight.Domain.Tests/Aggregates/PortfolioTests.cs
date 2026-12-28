@@ -1,4 +1,5 @@
 using StockInsight.Domain.Aggregates.Portfolios;
+using StockInsight.Domain.Aggregates.Portfolios.Enums;
 using StockInsight.Domain.Aggregates.Users;
 
 namespace StockInsight.Domain.Tests.Aggregates;
@@ -71,6 +72,25 @@ public sealed class PortfolioTests
     }
 
     [Fact]
+    public void Should_ChargeEachSaleItsShareOfAverageCost_When_PositionIsSoldInParts()
+    {
+        // Arrange
+        var portfolio = Funded(100_000m);
+        portfolio.Buy(_monday, _lpp, 2m, 15_000m, 117m);
+        portfolio.Buy(_tuesday, _lpp, 1m, 16_000m, 62.4m);
+        portfolio.Sell(_wednesday, _lpp, 1m, 17_000m, 66.3m);
+        portfolio.Sell(_wednesday, _lpp, 2m, 18_000m, 120m);
+        var sales = portfolio.Transactions.Where(x => x.Kind == TransactionKind.Sell).ToDictionary(x => x.Quantity!.Value, x => x.Id);
+
+        // Act
+        var costOfSharesSold = portfolio.CostOfSharesSold();
+
+        // Assert
+        costOfSharesSold[sales[1m]].ShouldBe((30_117m + 16_062.4m) / 3);
+        costOfSharesSold[sales[2m]].ShouldBe((30_117m + 16_062.4m) * 2 / 3);
+    }
+
+    [Fact]
     public void Should_CountSameDayBuysBeforeSells_When_SaleIsRecordedFirst()
     {
         // Arrange
@@ -99,6 +119,22 @@ public sealed class PortfolioTests
         // Assert
         portfolio.Holdings().Cash.ShouldBe(98.98m);
         portfolio.CostBasis()[_lpp].ShouldBe(1.02m);
+    }
+
+    [Fact]
+    public void Should_CountOnlyTransactionsUpToTheDay_When_AskedForHoldingsOnADay()
+    {
+        // Arrange
+        var portfolio = Funded(10_000m);
+        portfolio.Buy(_monday, _lpp, 2m, 1_000m, 0m);
+        portfolio.Sell(_wednesday, _lpp, 2m, 1_100m, 0m);
+
+        // Act
+        var onTuesday = portfolio.HoldingsOn(_tuesday);
+
+        // Assert
+        (onTuesday.Cash, onTuesday.Positions[_lpp]).ShouldBe((8_000m, 2m));
+        portfolio.Holdings().Positions.ShouldBeEmpty();
     }
 
     [Fact]

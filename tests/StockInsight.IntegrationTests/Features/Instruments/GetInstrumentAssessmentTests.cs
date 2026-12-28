@@ -94,11 +94,11 @@ public sealed class GetInstrumentAssessmentTests(IntegrationTestWebAppFactory fa
 
     private async Task SeedMarketDataAsync(DateOnly day)
     {
-        var (betaIndexId, referenceRateId) = await EnsureBetaIndexAndReferenceRateAsync();
+        var (betaIndexId, riskFreeRateId) = await EnsureBetaIndexAndRiskFreeRateAsync();
         await SeedAsync(dbContext =>
         {
             dbContext.DailyPrices.Add(DailyPrice.Create(betaIndexId, day, 1000, volume: null));
-            dbContext.MacroIndicatorValues.Add(MacroIndicatorValue.Create(referenceRateId, day, day, 5.0));
+            dbContext.MacroIndicatorValues.Add(MacroIndicatorValue.Create(riskFreeRateId, day, day, 5.0));
         });
     }
 

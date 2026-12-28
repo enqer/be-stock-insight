@@ -29,10 +29,17 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
 
     public PortfolioHoldings Holdings() => Replay(Active);
 
-    public IReadOnlyDictionary<Guid, decimal> CostBasis()
+    public PortfolioHoldings HoldingsOn(DateOnly day) => Replay(Active.Where(x => x.Date <= day));
+
+    public IReadOnlyDictionary<Guid, decimal> CostBasis() => ReplayCosts().CostByInstrument;
+
+    public IReadOnlyDictionary<Guid, decimal> CostOfSharesSold() => ReplayCosts().CostBySale;
+
+    private (IReadOnlyDictionary<Guid, decimal> CostByInstrument, IReadOnlyDictionary<Guid, decimal> CostBySale) ReplayCosts()
     {
         var quantities = new Dictionary<Guid, decimal>();
         var costs = new Dictionary<Guid, decimal>();
+        var costBySale = new Dictionary<Guid, decimal>();
         var positionChangesSplitsThenBuysThenSellsWithinDay = Active
             .Where(x => x.Kind is TransactionKind.Buy or TransactionKind.Sell or TransactionKind.Split)
             .OrderBy(x => x.Date)
@@ -52,9 +59,13 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
                 TransactionKind.Sell => heldAfter == 0 ? 0m : cost * heldAfter / held,
                 _ => cost,
             };
+            if (transaction.Kind == TransactionKind.Sell)
+            {
+                costBySale[transaction.Id] = cost - costs[instrument];
+            }
         }
 
-        return quantities.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => costs[x.Key]);
+        return (quantities.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => costs[x.Key]), costBySale);
     }
 
     public void Deposit(DateOnly date, decimal amount) => Add(Transaction.CashFlow(Id, date, TransactionKind.Deposit, amount));

@@ -15,6 +15,7 @@ using StockInsight.Domain.Algorithm.Strategy.Ranking.Models;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Features.Common.Handlers;
 using StockInsight.Features.Decisions.Common;
+using StockInsight.Features.Portfolios.Common.Sessions;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Persistence;
 using StockInsight.Infrastructure.Time;
@@ -26,7 +27,7 @@ public static partial class RunSystemPortfolio
     public const string PortfolioName = "Portfel modelowy";
     public const decimal StartingCapital = 100_000m;
 
-    internal sealed class Handler(AppDbContext dbContext, DecisionUniverseLoader loader, TimeProvider time, ILogger<Handler> logger) : IHandler
+    internal sealed class Handler(AppDbContext dbContext, ISqlRepository sql, DecisionUniverseLoader loader, TimeProvider time, ILogger<Handler> logger) : IHandler
     {
         public async Task HandleAsync(CancellationToken cancellationToken)
         {
@@ -38,10 +39,15 @@ public static partial class RunSystemPortfolio
                 return;
             }
 
-            var lastDecisionDate = portfolio is null ? null : await LastDecisionDateAsync(portfolio.Id, cancellationToken);
-            var pendingDecisionDates = lastDecisionDate is { } last
-                ? DecisionCalendar.Quarterly(last.AddDays(1), today)
-                : [MostRecentDecisionDate(today)];
+            var (firstDecisionDate, lastDecisionDate) = portfolio is null ? (null, null) : await DecisionDatesAsync(portfolio.Id, cancellationToken);
+            IReadOnlyList<DateOnly> pendingDecisionDates = (firstDecisionDate, lastDecisionDate) is ({ } first, { } last)
+                ? [.. DecisionCalendar.Monthly(first, today).Where(x => x > last)]
+                : await LatestClosedStockSessionAsync(today, cancellationToken) is { } start ? [start] : [];
+            if (firstDecisionDate is null && pendingDecisionDates.Count == 0)
+            {
+                logger.LogInformation("No closed session with stock prices yet; the system portfolio waits for prices to start");
+                return;
+            }
 
             foreach (var date in pendingDecisionDates)
             {
@@ -66,10 +72,15 @@ public static partial class RunSystemPortfolio
             }
         }
 
-        private static DateOnly MostRecentDecisionDate(DateOnly today) => DecisionCalendar.Quarterly(today.AddYears(-1), today)[^1];
+        private async Task<(DateOnly? First, DateOnly? Last)> DecisionDatesAsync(Guid portfolioId, CancellationToken cancellationToken)
+        {
+            var runs = dbContext.DecisionRuns.Where(x => x.PortfolioId == portfolioId);
+            return (await runs.MinAsync(x => (DateOnly?)x.DecisionDate, cancellationToken), await runs.MaxAsync(x => (DateOnly?)x.DecisionDate, cancellationToken));
+        }
 
-        private Task<DateOnly?> LastDecisionDateAsync(Guid portfolioId, CancellationToken cancellationToken) =>
-            dbContext.DecisionRuns.Where(x => x.PortfolioId == portfolioId).MaxAsync(x => (DateOnly?)x.DecisionDate, cancellationToken);
+        private async Task<DateOnly?> LatestClosedStockSessionAsync(DateOnly today, CancellationToken cancellationToken) =>
+            (await sql.QuerySingleOrDefaultAsync<LatestClosedStockSessionRow>(
+                LatestClosedStockSessionRow.Sql, new { InstrumentKind = InstrumentKind.Stock, Today = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken))?.Date;
 
         private Portfolio Open(DateOnly date)
         {
@@ -85,7 +96,7 @@ public static partial class RunSystemPortfolio
                 .Where(x => x.Kind == InstrumentKind.Stock)
                 .ToDictionaryAsync(x => x.Ticker.Symbol, x => x.Id, StringComparer.Ordinal, cancellationToken);
             var tickerByInstrumentId = instrumentIdByTicker.ToDictionary(x => x.Value, x => x.Key);
-            var universe = await loader.LoadAsync(RiskFreeRateIndicator.NbpReferenceRateCode, onlyTickers: null, knownOn: date, cancellationToken);
+            var universe = await loader.LoadAsync(RiskFreeRateIndicator.TenYearBondYieldCode, onlyTickers: null, knownOn: date, cancellationToken);
             var heldBeforeTrading = portfolio.Holdings().Positions.Keys.ToList();
             var pricesByTicker = await PricesOfUniverseAndHoldingsAsync(universe, heldBeforeTrading, tickerByInstrumentId, date, cancellationToken);
 

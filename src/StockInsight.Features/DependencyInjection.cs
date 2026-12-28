@@ -33,6 +33,10 @@ public static class DependencyInjection
 
     public static IEndpointRouteBuilder MapFeatures(this IEndpointRouteBuilder app) => app.MapEndpoints();
 
-    public static IRecurringJobManager ScheduleFeatureJobs(this IRecurringJobManager manager, IConfiguration configuration) =>
+    public static IRecurringJobManager ScheduleFeatureJobs(this IRecurringJobManager manager, IConfiguration configuration)
+    {
         manager.ScheduleJobs(typeof(DependencyInjection).Assembly, configuration);
+        manager.Trigger(nameof(Portfolios.RunSystemPortfolio.RunSystemPortfolio));
+        return manager;
+    }
 }
