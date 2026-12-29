@@ -11,7 +11,7 @@ public sealed class GetMacroIndicatorsTests(IntegrationTestWebAppFactory factory
     private static readonly FixedTime _tuesday = new(new DateOnly(2026, 11, 3));
 
     [Fact]
-    public async Task Should_TakeLatestPeriodAndPreviousOneFromTheirNewestVersions()
+    public async Task Should_TakeLatestPeriodAndPreviousOneFromTheirNewestVersions_When_PreviousPeriodWasCorrected()
     {
         // Arrange
         const string country = "QA";
@@ -26,7 +26,6 @@ public sealed class GetMacroIndicatorsTests(IntegrationTestWebAppFactory factory
 
         // Assert
         var indicator = indicators.ShouldHaveSingleItem();
-        indicator.Country.ShouldBe(country);
         indicator.Code.ShouldBe("LATEST");
         indicator.Period.ShouldBe(may);
         indicator.Value.ShouldBe(3.0);
@@ -35,7 +34,7 @@ public sealed class GetMacroIndicatorsTests(IntegrationTestWebAppFactory factory
     }
 
     [Fact]
-    public async Task Should_StartRecentValuesFromSameMonthYearBeforeLatestPeriod()
+    public async Task Should_StartRecentValuesFromSameMonthYearBeforeLatestPeriod_When_HistoryIsLongerThanYear()
     {
         // Arrange
         const string country = "QB";

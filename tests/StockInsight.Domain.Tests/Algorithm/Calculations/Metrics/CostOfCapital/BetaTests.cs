@@ -22,9 +22,9 @@ public sealed class BetaTests
     }
 
     [Theory]
-    [InlineData(0.01, Beta.Floor)]
-    [InlineData(10.0, Beta.Ceiling)]
-    public void Should_ClipUnleveredBetaToBand(double levered, double expected)
+    [InlineData(0.01, 0.3)]
+    [InlineData(10.0, 2.5)]
+    public void Should_ClipUnleveredBetaToBand_When_BetaIsOutsideIt(double levered, double expected)
     {
         // Act
         var result = Beta.Unlever(levered, 0);
@@ -58,6 +58,47 @@ public sealed class BetaTests
 
         // Assert
         result!.Value.ShouldBe(1.5, 1e-9);
+    }
+
+    [Fact]
+    public void Should_RegressOnlyLastSixtyMonthlyReturns_When_HistoryIsLonger()
+    {
+        // Arrange
+        var index = new List<PricePoint>();
+        var company = new List<PricePoint>();
+        var indexClose = 100.0;
+        var companyClose = 100.0;
+        for (var month = 0; month < 90; month++)
+        {
+            var indexReturn = month % 3 == 2 ? 0.04 : month % 3 == 0 ? -0.02 : 0.01;
+            indexClose *= 1 + indexReturn;
+            companyClose *= 1 + (month < 30 ? -3.0 : 1.5) * indexReturn;
+            var date = new DateOnly(2010, 1, 28).AddMonths(month);
+            index.Add(new PricePoint(date, indexClose));
+            company.Add(new PricePoint(date, companyClose));
+        }
+
+        // Act
+        var result = Beta.Regression(new PriceSeries(company), new PriceSeries(index), new DateOnly(2010, 1, 28).AddMonths(89));
+
+        // Assert
+        result!.Value.ShouldBe(1.5, 1e-9);
+    }
+
+    [Fact]
+    public void Should_CountCloseFromStartOfWindow_When_ItCompletesMinimumObservations()
+    {
+        // Arrange
+        var asOf = new DateOnly(2020, 12, 31);
+        DateOnly[] months = [asOf.AddMonths(-Beta.WindowYears * 12), .. Enumerable.Range(0, Beta.MinObservations - 1).Select(i => asOf.AddMonths(i - Beta.MinObservations + 2))];
+        var index = months.Select((x, i) => new PricePoint(x, 100.0 + i % 3)).ToList();
+        var company = index.Select(x => new PricePoint(x.Date, 2 * x.Close)).ToList();
+
+        // Act
+        var result = Beta.Regression(new PriceSeries(company), new PriceSeries(index), asOf);
+
+        // Assert
+        result.ShouldNotBeNull().ShouldBe(1.0, 1e-9);
     }
 
     [Fact]

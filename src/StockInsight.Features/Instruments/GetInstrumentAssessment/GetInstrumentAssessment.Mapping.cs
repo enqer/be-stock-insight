@@ -10,7 +10,7 @@ public static partial class GetInstrumentAssessment
             point.PeriodLabel,
             point.PublicationDate,
             EntryGate.Evaluate(point).Reason,
-            [.. EntryGate.CheckAll(point).Select(x => new Condition(x.Reason, x.Status))],
+            [.. EntryGate.CheckAll(point).Select(x => new Condition(x.FailureReason, x.Status))],
             point.Returns.Roic,
             point.CostOfCapital.Wacc?.Rate,
             QualityComponents.From(point)?.Headroom,

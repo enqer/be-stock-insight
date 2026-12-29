@@ -10,7 +10,7 @@ public sealed class RiskFreeRateTests
     [InlineData(2020, 4, 1, 0.005)]
     [InlineData(2023, 1, 15, 0.0675)]
     [InlineData(1999, 1, 1, 0.19)]
-    public void Should_ReturnRateInForceOnDecisionDate(int year, int month, int day, double expected)
+    public void Should_ReturnRateInForceOnDecisionDate_When_RateChangesOverTime(int year, int month, int day, double expected)
     {
         // Arrange
         var decisionDate = new DateOnly(year, month, day);

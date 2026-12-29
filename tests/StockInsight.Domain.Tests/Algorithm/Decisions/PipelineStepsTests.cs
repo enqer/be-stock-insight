@@ -92,7 +92,7 @@ public sealed class PipelineStepsTests
     }
 
     [Fact]
-    public void Should_StartContinuityCutAtTheLastOccurrenceOfTheLabel()
+    public void Should_StartContinuityCutAtTheLastOccurrenceOfTheLabel_When_LabelRepeats()
     {
         // Arrange
         var series = Series("A", "B", "C", "B", "D");

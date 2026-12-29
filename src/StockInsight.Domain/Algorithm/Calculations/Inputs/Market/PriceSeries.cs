@@ -34,6 +34,14 @@ public sealed class PriceSeries
         return index < Points.Count ? Points[index] : null;
     }
 
+    public IEnumerable<PricePoint> Between(DateOnly from, DateOnly to)
+    {
+        for (var index = FirstIndexWhere(x => x >= from); index < Points.Count && Points[index].Date <= to; index++)
+        {
+            yield return Points[index];
+        }
+    }
+
     private int FirstIndexWhere(Func<DateOnly, bool> condition)
     {
         var low = 0;

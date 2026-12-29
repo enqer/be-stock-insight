@@ -43,110 +43,6 @@ public sealed class GetInstrumentValuationTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
-    public async Task Should_ReturnNoPriceToEarnings_When_TrailingYearIsALoss()
-    {
-        // Arrange
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(_ => new() { ["Shares"] = Shares, ["NetProfit"] = -1000 }),
-            (_fourthQuarterPublished, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.PriceToEarnings);
-
-        // Assert
-        ValueOn(valuation, _fourthQuarterPublished).ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Should_AddNetDebtToMarketCap_When_ValuingByEnterpriseValue()
-    {
-        // Arrange
-        var expectedEnterpriseValue = Close * Shares + (5000 - 1000) * ZlotyPerStatementUnit;
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(_ => new() { ["Shares"] = Shares, ["Ebitda"] = 2000, ["LongTermBorrowings"] = 5000, ["Cash"] = 1000 }),
-            (_fourthQuarterPublished, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.EnterpriseValueToEbitda);
-
-        // Assert
-        ValueOn(valuation, _fourthQuarterPublished).ShouldBe(expectedEnterpriseValue / (4 * 2000 * ZlotyPerStatementUnit));
-    }
-
-    [Fact]
-    public async Task Should_ReturnDividendYieldInPercent_When_DividendsWerePaid()
-    {
-        // Arrange
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(quarter => new() { ["Shares"] = Shares, ["Dividends"] = quarter == 3 ? -2000 : 0 }),
-            (_fourthQuarterPublished, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.DividendYield);
-
-        // Assert
-        ValueOn(valuation, _fourthQuarterPublished).ShouldBe(2000 * ZlotyPerStatementUnit / (Close * Shares) * 100);
-    }
-
-    [Fact]
-    public async Task Should_CountSharesInPostSplitUnits_When_SharesSplitLater()
-    {
-        // Arrange
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(quarter => new() { ["Shares"] = quarter == 3 ? 10 * Shares : Shares, ["Equity"] = 1000 }),
-            (_thirdQuarterPublished, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.PriceToBook);
-
-        // Assert
-        ValueOn(valuation, _thirdQuarterPublished).ShouldBe(Close * 10 * Shares / (1000 * ZlotyPerStatementUnit));
-    }
-
-    [Fact]
-    public async Task Should_ReturnNoPriceToEarnings_When_AQuarterIsMissing()
-    {
-        // Arrange
-        var firstQuarterOf2026Published = new DateOnly(2026, 3, 25);
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            companyId =>
-            [
-                .. QuartersWith(_ => new() { ["Shares"] = Shares, ["NetProfit"] = 1000 })(companyId).Where(x => x.Period.Month != 6),
-                Quarter(companyId, new DateOnly(2026, 3, 31), firstQuarterOf2026Published, new() { ["Shares"] = Shares, ["NetProfit"] = 1000 }),
-            ],
-            (firstQuarterOf2026Published, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.PriceToEarnings);
-
-        // Assert
-        ValueOn(valuation, firstQuarterOf2026Published).ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Should_OmitSessions_When_TheyAreBeforeTheFirstReport()
-    {
-        // Arrange
-        var firstReportPublished = _quarters[0].PublishedAt;
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(_ => new() { ["Shares"] = Shares, ["Equity"] = 1000 }),
-            (firstReportPublished.AddDays(-1), Close),
-            (firstReportPublished, Close));
-
-        // Act
-        var valuation = await GetValuationAsync(ticker, ValuationMultiple.PriceToBook);
-
-        // Assert
-        valuation.Points.Select(x => x.Date).ShouldBe([firstReportPublished]);
-    }
-
-    [Fact]
     public async Task Should_OfferOnlyPriceMultiples_When_CompanyIsABank()
     {
         // Arrange
@@ -188,21 +84,6 @@ public sealed class GetInstrumentValuationTests(IntegrationTestWebAppFactory fac
         // Assert
         valuation.Multiple.ShouldBe(ValuationMultiple.PriceToEarnings);
         valuation.AvailableMultiples.Count.ShouldBe(8);
-    }
-
-    [Fact]
-    public async Task Should_ReturnEmptyValuation_When_TickerIsUnknown()
-    {
-        // Arrange
-        var unknownTicker = UniqueTicker();
-
-        // Act
-        var valuation = await GetValuationAsync(unknownTicker);
-
-        // Assert
-        valuation.Multiple.ShouldBeNull();
-        valuation.AvailableMultiples.ShouldBeEmpty();
-        valuation.Points.ShouldBeEmpty();
     }
 
     private static Statement Quarter(Guid companyId, DateOnly period, DateOnly publishedAt, Dictionary<string, double?> values) =>

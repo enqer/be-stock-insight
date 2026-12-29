@@ -7,7 +7,7 @@ namespace StockInsight.IntegrationTests.Features.Instruments;
 public sealed class GetInstrumentPricesTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_ReturnEveryCloseOldestFirst()
+    public async Task Should_ReturnEveryCloseOldestFirst_When_PricesWereSavedOutOfOrder()
     {
         // Arrange
         var first = new DateOnly(2026, 3, 18);

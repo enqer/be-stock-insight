@@ -4,6 +4,6 @@ namespace StockInsight.Infrastructure.Providers.Financial;
 
 public interface IFinancialProvider
 {
-    Task<IReadOnlyList<CompanyDto>> FetchCompaniesAsync();
-    Task<CompanyDetailsDto> FetchCompanyAsync(string slug);
+    Task<IReadOnlyList<CompanyDto>> FetchCompaniesAsync(CancellationToken cancellationToken);
+    Task<CompanyDetailsDto> FetchCompanyAsync(string slug, CancellationToken cancellationToken);
 }

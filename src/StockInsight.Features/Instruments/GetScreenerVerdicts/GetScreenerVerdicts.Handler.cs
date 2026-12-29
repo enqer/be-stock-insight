@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Caching.Memory;
+using StockInsight.Domain.Aggregates.Instruments.Enums;
 using StockInsight.Domain.Algorithm.Decisions.Gate;
 using StockInsight.Domain.Algorithm.Strategy;
 using StockInsight.Domain.Algorithm.Strategy.Models;
@@ -21,8 +22,8 @@ public static partial class GetScreenerVerdicts
         public async Task<IReadOnlyList<Response>> HandleAsync(CancellationToken cancellationToken)
         {
             var today = MarketTime.Today(time);
-            var dataVersion = (await sql.QueryAsync<VerdictsDataVersion>(VerdictsDataVersion.Sql, parameters: null, cancellationToken)).Single();
-            var cacheKey = (nameof(GetScreenerVerdicts), today, dataVersion.StatementCount, dataVersion.MacroValueCount);
+            var dataVersion = (await sql.QueryAsync<VerdictsDataVersion>(VerdictsDataVersion.Sql, new { StockKind = InstrumentKind.Stock }, cancellationToken)).Single();
+            var cacheKey = (nameof(GetScreenerVerdicts), today, dataVersion.StatementCount, dataVersion.MacroValueCount, dataVersion.StockTickersHash);
             var verdicts = await cache.GetOrCreateAsync(cacheKey, entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = _cachedFor;

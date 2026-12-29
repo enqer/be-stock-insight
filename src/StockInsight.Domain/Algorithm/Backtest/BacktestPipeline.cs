@@ -15,7 +15,7 @@ public static class BacktestPipeline
         }
 
         var prices = universe.ToDictionary(x => x.Ticker, x => x.Prices, StringComparer.Ordinal);
-        var book = new BacktestBook(rules, dates[0]);
+        var book = new BacktestBook(dates[0]);
 
         foreach (var date in dates)
         {

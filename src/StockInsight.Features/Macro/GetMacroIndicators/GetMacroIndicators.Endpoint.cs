@@ -8,7 +8,6 @@ public static partial class GetMacroIndicators
 {
     public sealed record Response(
         Guid Id,
-        string Country,
         string Code,
         string? Name,
         MacroIndicatorKind? Kind,

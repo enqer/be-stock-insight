@@ -10,13 +10,17 @@ public sealed class CompanyRow
             sector.macro_sector,
             sector.name AS sector,
             latest_price.close,
+            latest_price.previous_close,
             latest_price.volume,
             recent.recent_closes
         FROM instruments instrument
         INNER JOIN companies company ON instrument.company_id = company.id
         LEFT JOIN sectors sector ON company.sector_id = sector.id
         LEFT JOIN LATERAL (
-            SELECT prices.close, prices.volume
+            SELECT
+                prices.close,
+                prices.volume,
+                LEAD(prices.close) OVER (ORDER BY prices.date DESC) AS previous_close
             FROM daily_prices prices
             WHERE prices.instrument_id = instrument.id
             ORDER BY prices.date DESC
@@ -38,6 +42,7 @@ public sealed class CompanyRow
     public string? MacroSector { get; init; }
     public string? Sector { get; init; }
     public double? Close { get; init; }
+    public double? PreviousClose { get; init; }
     public double? Volume { get; init; }
     public IReadOnlyList<double>? RecentCloses { get; init; }
 }

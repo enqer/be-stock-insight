@@ -11,7 +11,7 @@ public static class RoicReproducible
 
     public static IdentityResult Check(IReadOnlyList<AcceptedCompany> universe)
     {
-        var tally = new IdentityCheck.Tally(Name);
+        var tally = new IdentityTally(Name);
         foreach (var (ticker, point) in IdentityCheck.Observations(universe))
         {
             if (point.Returns.Roic is not { } roic || point.Earnings.TrailingEbit is not { } ebit || point.Capital.AverageInvestedCapital is not { } capital || capital == 0)

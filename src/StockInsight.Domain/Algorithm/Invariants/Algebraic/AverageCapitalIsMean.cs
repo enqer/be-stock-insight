@@ -9,7 +9,7 @@ public static class AverageCapitalIsMean
 
     public static IdentityResult Check(IReadOnlyList<AcceptedCompany> universe)
     {
-        var tally = new IdentityCheck.Tally(Name);
+        var tally = new IdentityTally(Name);
         foreach (var (ticker, point) in IdentityCheck.Observations(universe))
         {
             if (point.Capital.InvestedCapital is not { } now || point.Capital.AverageInvestedCapital is not { } average)

@@ -5,7 +5,16 @@ namespace StockInsight.Features.Companies.GetCompanies;
 
 public static partial class GetCompanies
 {
-    public sealed record Response(Guid Id, string Ticker, string Name, string? MacroSector, string? Sector, double? Close, double? Volume, IReadOnlyList<double> RecentCloses);
+    public sealed record Response(
+        Guid Id,
+        string Ticker,
+        string Name,
+        string? MacroSector,
+        string? Sector,
+        double? Close,
+        double? PreviousClose,
+        double? Volume,
+        IReadOnlyList<double> RecentCloses);
 
     internal sealed class Endpoint : IEndpoint
     {

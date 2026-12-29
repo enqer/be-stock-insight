@@ -67,10 +67,10 @@ public static partial class AddTrade
             switch (request.Side)
             {
                 case Side.Buy:
-                    portfolio.Buy(request.Date, stockId, request.Quantity, request.Price, request.Fee);
+                    portfolio.Buy(request.Date, stockId, request.Quantity, request.Price, request.Fee, request.RequestId);
                     break;
                 case Side.Sell:
-                    portfolio.Sell(request.Date, stockId, request.Quantity, request.Price, request.Fee);
+                    portfolio.Sell(request.Date, stockId, request.Quantity, request.Price, request.Fee, request.RequestId);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(request), request.Side, "unknown trade side");

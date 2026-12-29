@@ -13,11 +13,11 @@ public sealed record QualityMeasures(
     ShareBase ShareBase,
     double? Dilution)
 {
-    public static QualityMeasures At(IReadOnlyList<Quarter> quarters, bool minoritiesInsideEquity, PeriodMeasures now, PeriodMeasures fourDecisionsEarlier) =>
+    public static QualityMeasures At(IReadOnlyList<Quarter> quarters, bool minoritiesInsideEquity, PeriodMeasures now, PeriodMeasures fourDecisionsEarlierOrFirst) =>
         new(
             now.DirectionCriteriaMet,
             CashConversionMetric.At(quarters, now.PeriodIndex, minoritiesInsideEquity).OkValue,
             now.Shares,
             now.ShareBase,
-            DilutionMetric.YearOverYear(now.Shares, now.ShareBase, fourDecisionsEarlier.Shares, fourDecisionsEarlier.ShareBase));
+            DilutionMetric.YearOverYear(now.Shares, now.ShareBase, fourDecisionsEarlierOrFirst.Shares, fourDecisionsEarlierOrFirst.ShareBase));
 }

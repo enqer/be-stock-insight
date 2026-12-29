@@ -15,7 +15,8 @@ public static partial class AddCashFlow
     public sealed record Request(
         [property: JsonRequired] Direction Direction,
         [property: JsonRequired] DateOnly Date,
-        [property: JsonRequired] decimal Amount);
+        [property: JsonRequired] decimal Amount,
+        Guid? RequestId = null);
 
     internal sealed class Endpoint : IEndpoint
     {

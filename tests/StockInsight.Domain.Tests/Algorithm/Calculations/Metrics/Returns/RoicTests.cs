@@ -7,7 +7,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Calculations.Metrics.Returns;
 public sealed class RoicTests
 {
     [Fact]
-    public void Should_DivideByAverageOfNowAndFourQuartersAgoNotPointCapital()
+    public void Should_DivideByAverageOfNowAndFourQuartersAgoNotPointCapital_When_CapitalGrows()
     {
         // Arrange
         var sheet = TestQuarters.With(

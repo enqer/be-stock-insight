@@ -328,7 +328,7 @@ public sealed class IdentityCheckTests
     }
 
     [Fact]
-    public void Should_ReportShareInT10SoDropIsVisibleBeforeItBreaks()
+    public void Should_ReportShareInT10SoDropIsVisibleBeforeItBreaks_When_CheckingWindowLeverage()
     {
         // Arrange
         var universe = Universe(Quarterly(12, 45));

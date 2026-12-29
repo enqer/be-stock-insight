@@ -28,7 +28,9 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.HasOne<Portfolio>()
             .WithMany(x => x.Transactions)
             .HasForeignKey(x => x.PortfolioId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.ClientCascade);
+        builder.HasIndex(x => new { x.PortfolioId, x.Sequence }).IsUnique();
+        builder.HasIndex(x => new { x.PortfolioId, x.RequestId }).IsUnique().HasFilter("request_id IS NOT NULL");
 
         builder.HasOne<Instrument>()
             .WithMany()

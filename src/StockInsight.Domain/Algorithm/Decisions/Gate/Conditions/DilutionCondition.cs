@@ -11,11 +11,11 @@ public sealed class DilutionCondition : IEntryCondition
     {
         if (point.Quality.Dilution is not { } dilution)
         {
-            return ConditionCheck.Skipped(GateReason.Dilution, "brak rozwodnienia");
+            return ConditionCheck.Skipped(GateReason.Dilution);
         }
 
         return dilution > MaxYearOverYearDilution
-            ? ConditionCheck.Failed(GateReason.Dilution, "rozwodnienie")
-            : ConditionCheck.Passed(GateReason.Dilution, "bez rozwodnienia");
+            ? ConditionCheck.Failed(GateReason.Dilution, () => "rozwodnienie")
+            : ConditionCheck.Passed(GateReason.Dilution);
     }
 }

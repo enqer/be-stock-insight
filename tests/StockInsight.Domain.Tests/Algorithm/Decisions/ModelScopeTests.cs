@@ -5,7 +5,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Decisions;
 public sealed class ModelScopeTests
 {
     [Fact]
-    public void Should_ExcludeExactlyThe29CapitalIntermediariesOfWykluczeniaPy()
+    public void Should_ExcludeExactlyThe29CapitalIntermediariesOfWykluczeniaPy_When_ScopeIsLoaded()
     {
         // Act
         var count = ModelScope.Exclusions.Count;

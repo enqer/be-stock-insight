@@ -6,8 +6,11 @@ namespace StockInsight.Features.Common.Users;
 
 internal sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
 {
-    public Guid Id =>
-        httpContextAccessor.HttpContext?.User is { Identity.IsAuthenticated: true } principal
-            ? Guid.Parse(principal.FindFirstValue(IdentityClaims.Subject) ?? throw new InvalidOperationException("authenticated request has no 'sub' claim"))
-            : User.SystemId;
+    public Guid Id => httpContextAccessor.HttpContext switch
+    {
+        null => User.SystemId,
+        { User: { Identity.IsAuthenticated: true } principal } =>
+            Guid.Parse(principal.FindFirstValue(IdentityClaims.Subject) ?? throw new InvalidOperationException("authenticated request has no 'sub' claim")),
+        _ => throw new InvalidOperationException("request is not authenticated"),
+    };
 }

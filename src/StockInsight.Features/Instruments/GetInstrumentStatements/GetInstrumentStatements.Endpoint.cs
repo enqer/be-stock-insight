@@ -14,7 +14,7 @@ public static partial class GetInstrumentStatements
                 .WithName(nameof(GetInstrumentStatements))
                 .WithTags(nameof(Instruments));
 
-        private static async Task<Ok<IReadOnlyList<Response>>> Invoke(string ticker, Handler handler, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await handler.HandleAsync(ticker, cancellationToken));
+        private static async Task<Results<Ok<IReadOnlyList<Response>>, NotFound>> Invoke(string ticker, Handler handler, CancellationToken cancellationToken) =>
+            await handler.HandleAsync(ticker, cancellationToken) is { } statements ? TypedResults.Ok(statements) : TypedResults.NotFound();
     }
 }

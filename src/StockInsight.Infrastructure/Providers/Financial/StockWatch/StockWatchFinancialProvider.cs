@@ -4,9 +4,9 @@ using Microsoft.Extensions.Options;
 using StockInsight.Infrastructure.Providers.Browser;
 using StockInsight.Infrastructure.Providers.Financial.Models;
 
-namespace StockInsight.Infrastructure.Providers.Financial;
+namespace StockInsight.Infrastructure.Providers.Financial.StockWatch;
 
-public class FinancialProvider(IOptions<FinancialProviderOptions> options, PlaywrightBrowser browser) : IFinancialProvider
+public sealed class StockWatchFinancialProvider(IOptions<FinancialProviderOptions> options, PlaywrightBrowser browser) : IFinancialProvider
 {
     private static readonly Dictionary<string, string> _tickerOverrides = new()
     {
@@ -15,8 +15,9 @@ public class FinancialProvider(IOptions<FinancialProviderOptions> options, Playw
         ["regnon"] = "REG",
     };
 
-    public async Task<IReadOnlyList<CompanyDto>> FetchCompaniesAsync()
+    public async Task<IReadOnlyList<CompanyDto>> FetchCompaniesAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var url = options.Value.CompaniesUrl;
         await using var session = await browser.OpenAsync(url);
         await session.Page.WaitForSelectorAsync("table");
@@ -62,8 +63,9 @@ public class FinancialProvider(IOptions<FinancialProviderOptions> options, Playw
         return Parse<IReadOnlyList<CompanyDto>>(scraped);
     }
 
-    public async Task<CompanyDetailsDto> FetchCompanyAsync(string slug)
+    public async Task<CompanyDetailsDto> FetchCompanyAsync(string slug, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var url = string.Format(CultureInfo.InvariantCulture, options.Value.StatementUrl, slug);
         await using var session = await browser.OpenAsync(url);
         await session.Page.WaitForSelectorAsync(".table-wrapper.financial-data");
@@ -100,8 +102,8 @@ public class FinancialProvider(IOptions<FinancialProviderOptions> options, Playw
               const isin = isinMatch ? isinMatch[1] : '';
               if (!isin) warnings.push('Missing ISIN symbol');
 
-              const h1 = document.querySelector('h1');
-              const name = ((h1 && h1.textContent) || (document.title || '').split(/[-–|(]/)[0] || '').split('-')[0].trim();
+              const h1 = document.querySelector('h1.catLead') || document.querySelector('h1');
+              const name = (h1 && h1.textContent ? h1.textContent.split(/\s+-\s+Notowania/)[0] : (document.title || '').split(/[-–|(]/)[0]).trim();
               if (!name) warnings.push('Missing name');
               const text = (c) => {
                 const k = c.cloneNode(true);

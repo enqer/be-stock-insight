@@ -29,7 +29,7 @@ public sealed class StockWatchAdapterTests
     }
 
     [Fact]
-    public void Should_TakePeriodsFromFirstDataRowAsQuarterEndsInFileOrder()
+    public void Should_TakePeriodsFromFirstDataRowAsQuarterEndsInFileOrder_When_FileHasManyPeriods()
     {
         // Arrange
         var file = StockWatchFileBuilder.Complete(periods: 21);
@@ -187,7 +187,7 @@ public sealed class StockWatchAdapterTests
     }
 
     [Fact]
-    public void Should_ReadSameLabelFromItsOwnBalanceSection()
+    public void Should_ReadSameLabelFromItsOwnBalanceSection_When_LabelRepeatsInTwoSections()
     {
         // Arrange
         var file = StockWatchFileBuilder.Complete()
@@ -203,7 +203,7 @@ public sealed class StockWatchAdapterTests
     }
 
     [Fact]
-    public void Should_StoreZeroInTotalAsMissingButKeepZeroElsewhere()
+    public void Should_StoreZeroInTotalAsMissingButKeepZeroElsewhere_When_SourceShowsZero()
     {
         // Arrange
         var file = StockWatchFileBuilder.Complete()
@@ -250,7 +250,7 @@ public sealed class StockWatchAdapterTests
     }
 
     [Fact]
-    public void Should_RebuildTotalAssetsFromRawAssetsBeforeZeroRuleLikePython()
+    public void Should_RebuildTotalAssetsFromRawAssetsBeforeZeroRuleLikePython_When_TotalAssetsAreEmpty()
     {
         // Arrange
         var file = StockWatchFileBuilder.Complete()
@@ -296,7 +296,7 @@ public sealed class StockWatchAdapterTests
     }
 
     [Fact]
-    public void Should_ParsePublicationDatesAndLeaveUnreadableOnesMissing()
+    public void Should_ParsePublicationDatesAndLeaveUnreadableOnesMissing_When_SomeDatesAreEmptyOrInvalid()
     {
         // Arrange
         var file = StockWatchFileBuilder.Complete()

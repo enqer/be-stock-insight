@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Features.Portfolios.RenamePortfolio;
 using StockInsight.IntegrationTests.Infrastructure;
 
@@ -8,7 +9,7 @@ namespace StockInsight.IntegrationTests.Features.Portfolios;
 public sealed class RenamePortfolioTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_SaveTrimmedName()
+    public async Task Should_SaveTrimmedName_When_NewNameHasSurroundingSpaces()
     {
         // Arrange
         var owner = await SeedUserAsync();
@@ -24,6 +25,7 @@ public sealed class RenamePortfolioTests(IntegrationTestWebAppFactory factory) :
         await using var dbContext = CreateDbContext();
         var portfolio = await dbContext.Portfolios.SingleAsync(x => x.Id == portfolioId, TestContext.Current.CancellationToken);
         portfolio.Name.ShouldBe("IKE");
+        (portfolio.CreatedById, portfolio.UpdatedById).ShouldBe((User.SystemId, owner.Id));
     }
 
     [Fact]

@@ -12,7 +12,7 @@ public sealed class StockWatchNumberTests
     [InlineData("\u22125", -5d)]
     [InlineData("  42  ", 42d)]
     [InlineData("0", 0d)]
-    public void Should_ParseNumbersAsWrittenBySource(string raw, double expected)
+    public void Should_ParseNumbers_When_WrittenInSourceFormat(string raw, double expected)
     {
         // Act
         var number = StockWatchNumber.Parse(raw);
@@ -39,7 +39,7 @@ public sealed class StockWatchNumberTests
     }
 
     [Fact]
-    public void Should_NotDependOnThreadCulture()
+    public void Should_ParseSameNumbers_When_ThreadCultureIsPolish()
     {
         // Arrange
         var original = CultureInfo.CurrentCulture;

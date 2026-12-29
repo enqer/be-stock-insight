@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using StockInsight.Domain.Aggregates.Instruments.Enums;
 using StockInsight.Domain.Algorithm.Backtest;
 using StockInsight.Domain.Algorithm.Backtest.Enums;
 using StockInsight.Domain.Algorithm.Backtest.Models;
@@ -31,7 +31,7 @@ public static partial class SimulatePortfolio
 
     public sealed record LatestRiskFreeRate(string Code, string? Name, DateOnly Period, double Value);
 
-    internal sealed class Handler(DecisionUniverseLoader loader, AppDbContext dbContext, ISqlRepository sql, IMemoryCache cache, TimeProvider time) : IHandler
+    internal sealed class Handler(DecisionUniverseLoader loader, ISqlRepository sql, IMemoryCache cache, TimeProvider time) : IHandler
     {
         private static readonly TimeSpan _universeCachedFor = TimeSpan.FromDays(1);
 
@@ -52,7 +52,7 @@ public static partial class SimulatePortfolio
                 return TypedResults.Problem($"to {end:yyyy-MM-dd} is in the future", statusCode: StatusCodes.Status400BadRequest);
             }
 
-            var dates = BacktestCalendar.Between(start, end);
+            var dates = BacktestCalendar.Monthly(start, end);
             if (dates.Count < 2)
             {
                 return TypedResults.Problem(
@@ -62,12 +62,15 @@ public static partial class SimulatePortfolio
             var riskFreeRateCode = RiskFreeRateIndicator.TenYearBondYieldCode;
             var universe = await CachedUniverseAsync(riskFreeRateCode, cancellationToken);
             var result = await SimulateAsync(universe, riskFreeRateCode, dates, cancellationToken);
+            var nameByTicker = (await sql.QueryAsync<StockNameRow>(StockNameRow.Sql, new { InstrumentKind = InstrumentKind.Stock }, cancellationToken))
+                .ToDictionary(x => x.Ticker, x => x.Name, StringComparer.Ordinal);
+            var startDecision = StartDecisionOf(universe, start, result.Portfolio);
+
             return TypedResults.Ok(new Response(
                 result.PortfolioStatistics,
                 result.BenchmarkStatistics,
-                result.Portfolio.Curve,
-                result.BenchmarkCurve,
-                result.Portfolio.Trades,
+                CurveOf(result.Portfolio.Curve, result.BenchmarkCurve),
+                [.. result.Portfolio.Trades.Select(x => TradeEntryOf(x, nameByTicker))],
                 result.Portfolio.Buys,
                 result.Portfolio.Sells,
                 result.Portfolio.Reentries,
@@ -77,9 +80,34 @@ public static partial class SimulatePortfolio
                 end,
                 BacktestCalendar.EarliestStart,
                 BacktestCalendar.ProductionEnd,
-                StrategyRules.Production.TargetPositions,
-                StartDecisionOf(universe, start, result.Portfolio)));
+                StartEntryOf(startDecision, nameByTicker)));
         }
+
+        internal static List<ValuePoint> CurveOf(IReadOnlyList<CurvePoint> portfolioCurve, IReadOnlyList<CurvePoint> benchmarkCurve)
+        {
+            var portfolioAfterTradingOn = portfolioCurve.GroupBy(x => x.Date).ToDictionary(x => x.Key, x => x.Last());
+            return
+            [
+                .. benchmarkCurve.Select(x =>
+                {
+                    var portfolio = portfolioAfterTradingOn[x.Date];
+                    return new ValuePoint(x.Date, portfolio.Value, x.Value, portfolio.PositionCount);
+                }),
+            ];
+        }
+
+        internal static StartEntry StartEntryOf(StartDecision startDecision, IReadOnlyDictionary<string, string> nameByTicker) =>
+            new(
+                startDecision.Date,
+                startDecision.Verdicts,
+                [
+                    .. startDecision.Ranking.Select(x => new RankingEntry(
+                        x.Ticker, nameByTicker[x.Ticker], x.Score, x.HeadroomPercentile, x.RoiicPercentile, x.CashConversionPercentile)),
+                ],
+                [.. startDecision.Purchases.Select(x => TradeEntryOf(x, nameByTicker))]);
+
+        internal static TradeEntry TradeEntryOf(Trade trade, IReadOnlyDictionary<string, string> nameByTicker) =>
+            new(trade.Date, trade.Side, trade.Ticker, nameByTicker[trade.Ticker], trade.Price);
 
         public async Task<Result> SimulateAsync(string riskFreeRateCode, IReadOnlyList<DateOnly> dates, CancellationToken cancellationToken) =>
             await SimulateAsync(
@@ -87,14 +115,17 @@ public static partial class SimulatePortfolio
 
         private async Task<IReadOnlyList<AcceptedCompany>> CachedUniverseAsync(string riskFreeRateCode, CancellationToken cancellationToken)
         {
-            var dataVersion = (await sql.QueryAsync<UniverseDataVersion>(UniverseDataVersion.Sql, parameters: null, cancellationToken)).Single();
-            var cacheKey = (nameof(SimulatePortfolio), riskFreeRateCode, dataVersion.StatementCount, dataVersion.DailyPriceCount, dataVersion.MacroValueCount);
-            var universe = await cache.GetOrCreateAsync(cacheKey, entry =>
+            var dataVersion = await sql.QuerySingleOrDefaultAsync<UniverseDataVersion>(
+                UniverseDataVersion.Sql, UniverseDataVersion.Parameters, cancellationToken);
+            var cacheKey = (nameof(SimulatePortfolio), riskFreeRateCode);
+            if (cache.TryGetValue(cacheKey, out (UniverseDataVersion? Version, IReadOnlyList<AcceptedCompany> Universe) cached) && cached.Version == dataVersion)
             {
-                entry.AbsoluteExpirationRelativeToNow = _universeCachedFor;
-                return loader.LoadAsync(riskFreeRateCode, onlyTickers: null, knownOn: null, cancellationToken);
-            });
-            return universe!;
+                return cached.Universe;
+            }
+
+            var universe = await loader.LoadAsync(riskFreeRateCode, onlyTickers: null, knownOn: null, cancellationToken);
+            cache.Set(cacheKey, (dataVersion, universe), _universeCachedFor);
+            return universe;
         }
 
         internal static StartDecision StartDecisionOf(IReadOnlyList<AcceptedCompany> universe, DateOnly start, SimulationResult simulation)
@@ -129,14 +160,10 @@ public static partial class SimulatePortfolio
 
         private async Task<LatestRiskFreeRate> LatestRiskFreeRateAsync(string code, CancellationToken cancellationToken)
         {
-            var indicator = await dbContext.MacroIndicators.AsNoTracking()
-                .SingleAsync(x => x.Country == RiskFreeRateIndicator.Country && x.Code == code, cancellationToken);
-            var latestValue = await dbContext.MacroIndicatorValues.AsNoTracking()
-                .Where(x => x.IndicatorId == indicator.Id)
-                .OrderByDescending(x => x.Period)
-                .ThenByDescending(x => x.FetchedAt)
-                .FirstAsync(cancellationToken);
-            return new LatestRiskFreeRate(indicator.Code, indicator.Name, latestValue.Period, latestValue.Value);
+            var latest = await sql.QuerySingleOrDefaultAsync<LatestRiskFreeRateRow>(
+                    LatestRiskFreeRateRow.Sql, new { RiskFreeRateIndicator.Country, Code = code }, cancellationToken)
+                ?? throw new InvalidOperationException($"risk-free rate {RiskFreeRateIndicator.Country}/{code} has no values");
+            return new LatestRiskFreeRate(latest.Code, latest.Name, latest.Period, latest.Value);
         }
     }
 }

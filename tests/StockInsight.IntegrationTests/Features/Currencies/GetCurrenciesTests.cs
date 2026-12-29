@@ -11,7 +11,7 @@ namespace StockInsight.IntegrationTests.Features.Currencies;
 public sealed class GetCurrenciesTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_ReturnLatestAndPreviousRateWithRatesOfTheLastYear()
+    public async Task Should_ReturnLatestAndPreviousRateWithRatesOfTheLastYear_When_CurrencyHasOlderRates()
     {
         // Arrange
         var today = MarketTime.Today(TimeProvider.System);
@@ -40,7 +40,7 @@ public sealed class GetCurrenciesTests(IntegrationTestWebAppFactory factory) : B
     }
 
     [Fact]
-    public async Task Should_ListOnlyCurrencies()
+    public async Task Should_ListOnlyCurrencies_When_StocksAlsoHavePrices()
     {
         // Arrange
         var stockTicker = await SeedStockAsync(FinancialProfile.Standard, _ => [], (new DateOnly(2026, 3, 20), 20));

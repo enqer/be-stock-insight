@@ -16,7 +16,7 @@ public sealed class GetCurrentUserTests(IntegrationTestWebAppFactory factory) : 
         var response = await GetCurrentUserAsync(user);
 
         // Assert
-        response.ShouldBe(new GetCurrentUser.Response(user.Id, user.UserName, user.Email));
+        response.ShouldBe(new GetCurrentUser.Response(user.UserName, user.Email));
         await using var dbContext = CreateDbContext();
         var saved = await dbContext.Users.SingleAsync(x => x.Id == user.Id, TestContext.Current.CancellationToken);
         saved.UserName.ShouldBe(user.UserName);

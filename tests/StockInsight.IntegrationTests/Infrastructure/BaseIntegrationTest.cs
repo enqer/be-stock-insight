@@ -7,6 +7,7 @@ using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
 using StockInsight.Domain.Aggregates.Instruments;
+using StockInsight.Domain.Aggregates.Instruments.Enums;
 using StockInsight.Domain.Aggregates.Macro;
 using StockInsight.Domain.Aggregates.Macro.Enums;
 using StockInsight.Domain.Aggregates.Portfolios;
@@ -52,6 +53,14 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
         return ticker;
     }
 
+    protected async Task<string> SeedIndexOrCurrencyAsync(InstrumentKind kind)
+    {
+        var ticker = UniqueTicker();
+        await SeedAsync(dbContext => dbContext.Instruments.Add(
+            kind == InstrumentKind.Index ? Instrument.Index(new Ticker(ticker), ticker) : Instrument.Currency(new Ticker(ticker), ticker)));
+        return ticker;
+    }
+
     protected async Task<TestUser> SeedUserAsync()
     {
         var user = TestUser.Unique();
@@ -72,6 +81,24 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
         await using var dbContext = CreateDbContext();
         var symbol = new Ticker(ticker);
         return await dbContext.Instruments.Where(x => x.Ticker == symbol).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    protected async Task AddStatementsAsync(string ticker, Func<Guid, IEnumerable<Statement>> statementsOf)
+    {
+        await using var dbContext = CreateDbContext();
+        var symbol = new Ticker(ticker);
+        var companyId = await dbContext.Instruments.Where(x => x.Ticker == symbol).Select(x => x.CompanyId!.Value).SingleAsync(TestContext.Current.CancellationToken);
+        dbContext.Statements.AddRange(statementsOf(companyId));
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    protected async Task RenameStockAsync(string ticker, string newTicker)
+    {
+        await using var dbContext = CreateDbContext();
+        var symbol = new Ticker(ticker);
+        var stock = await dbContext.Instruments.SingleAsync(x => x.Ticker == symbol, TestContext.Current.CancellationToken);
+        stock.Rename(new Ticker(newTicker), StockName(newTicker));
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     protected async Task<(Guid BetaIndexId, Guid RiskFreeRateId)> EnsureBetaIndexAndRiskFreeRateAsync()
@@ -109,7 +136,7 @@ public abstract class BaseIntegrationTest(IntegrationTestWebAppFactory factory)
     protected AppDbContext CreateDbContext(TimeProvider? time = null) =>
         new(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(factory.ConnectionString)
-            .AddInterceptors(new AuditableInterceptor(time ?? TimeProvider.System, User.SystemId))
+            .AddInterceptors(new AuditableInterceptor(time ?? TimeProvider.System, () => User.SystemId))
             .Options);
 
     protected async Task<int> ImportMacroAsync(TimeProvider time, string country, string code, IReadOnlyList<(DateOnly Period, double Value)> points)

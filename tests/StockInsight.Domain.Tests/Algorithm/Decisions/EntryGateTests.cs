@@ -1,6 +1,5 @@
 using StockInsight.Domain.Algorithm.Decisions;
 using StockInsight.Domain.Algorithm.Decisions.Gate;
-using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Conditions.Enums;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
 using StockInsight.Domain.Tests.Builders;
@@ -32,7 +31,7 @@ public sealed class EntryGateTests
         var checks = EntryGate.CheckAll(point);
 
         // Assert
-        checks.Select(x => x.Reason).ShouldBe(
+        checks.Select(x => x.FailureReason).ShouldBe(
             [GateReason.NoWacc, GateReason.Direction, GateReason.RoicNotAboveWacc, GateReason.RoiicBelowWacc, GateReason.Dilution, GateReason.EarningsAnomaly]);
         checks.Select(x => x.Status).ShouldBe(
             [ConditionStatus.Passed, ConditionStatus.Failed, ConditionStatus.Passed, ConditionStatus.Passed, ConditionStatus.Skipped, ConditionStatus.Passed]);
@@ -57,7 +56,7 @@ public sealed class EntryGateTests
     [InlineData(1, GateReason.Direction)]
     [InlineData(2, GateReason.Passed)]
     [InlineData(3, GateReason.Passed)]
-    public void Should_RequireTwoOfThreeDirectionCriteria(int hit, GateReason expected)
+    public void Should_RequireTwoOfThreeDirectionCriteria_When_CountingCriteriaMet(int hit, GateReason expected)
     {
         // Arrange
         var point = _passing with { Quality = _passing.Quality with { DirectionCriteriaMet = hit } };
@@ -126,7 +125,7 @@ public sealed class EntryGateTests
     [Theory]
     [InlineData(0.68)]
     [InlineData(null)]
-    public void Should_NotTreatCashConversionAsGate(double? cashConversion)
+    public void Should_Pass_When_OnlyCashConversionIsLowOrMissing(double? cashConversion)
     {
         // Arrange
         var point = _passing with { Quality = _passing.Quality with { CashConversion = cashConversion } };
@@ -139,7 +138,7 @@ public sealed class EntryGateTests
     }
 
     [Theory]
-    [InlineData(DilutionCondition.MaxYearOverYearDilution)]
+    [InlineData(0.05)]
     [InlineData(null)]
     public void Should_Pass_When_DilutionIsAtMostFivePercentOrMissing(double? dilution)
     {
@@ -196,7 +195,7 @@ public sealed class EntryGateTests
     }
 
     [Fact]
-    public void Should_CheckRoiicBeforeDilutionAndDilutionBeforeEarningsAnomaly()
+    public void Should_CheckRoiicBeforeDilutionAndDilutionBeforeEarningsAnomaly_When_AllThreeFail()
     {
         // Arrange
         var all = _passing with { Returns = _passing.Returns with { Roiic = 0.01, Roic = 0.90, NormalisedRoic = 0.10 }, Quality = _passing.Quality with { Dilution = 0.5 } };
@@ -241,7 +240,7 @@ public sealed class EntryGateTests
     }
 
     [Fact]
-    public void Should_ReturnRawQualityComponentsWithMissingValuesStillMissing()
+    public void Should_ReturnRawQualityComponents_When_SomeValuesAreMissing()
     {
         // Arrange
         var point = _passing with { Returns = _passing.Returns with { Roiic = null }, Quality = _passing.Quality with { CashConversion = null, DirectionCriteriaMet = 2 } };

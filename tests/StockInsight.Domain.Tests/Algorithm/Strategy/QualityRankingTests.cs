@@ -52,7 +52,7 @@ public sealed class QualityRankingTests
     }
 
     [Fact]
-    public void Should_ScoreAsEqualWeightMeanOfThreePercentiles()
+    public void Should_ScoreAsEqualWeightMeanOfThreePercentiles_When_OneComponentIsMissing()
     {
         // Arrange
         RankingCandidate[] candidates =
@@ -74,12 +74,13 @@ public sealed class QualityRankingTests
     public void Should_KeepUniverseOrder_When_ScoresTie()
     {
         // Arrange
-        RankingCandidate[] candidates = [Candidate("ZZZ", 0.3), Candidate("AAA", 0.3), Candidate("MMM", 0.3)];
+        var tickersInUniverseOrder = Enumerable.Range(0, 40).Select(i => $"T{(i * 17) % 40:00}").ToList();
+        RankingCandidate[] candidates = [.. tickersInUniverseOrder.Select(x => Candidate(x, 0.3))];
 
         // Act
         var ranked = QualityRanking.Rank(candidates);
 
         // Assert
-        ranked.Select(x => x.Ticker).ShouldBe(["ZZZ", "AAA", "MMM"]);
+        ranked.Select(x => x.Ticker).ShouldBe(tickersInUniverseOrder);
     }
 }

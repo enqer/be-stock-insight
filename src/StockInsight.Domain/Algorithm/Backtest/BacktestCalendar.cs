@@ -11,9 +11,9 @@ public static class BacktestCalendar
 
     public static DateOnly ProductionEnd => _productionEnd;
 
-    public static IReadOnlyList<DateOnly> Production() => UpTo(_productionEnd);
+    public static IReadOnlyList<DateOnly> Production() => QuarterlyUpTo(_productionEnd);
 
-    public static IReadOnlyList<DateOnly> Between(DateOnly start, DateOnly end) => DecisionCalendar.Monthly(start, end);
+    public static IReadOnlyList<DateOnly> Monthly(DateOnly start, DateOnly end) => DecisionCalendar.Monthly(start, end);
 
-    public static IReadOnlyList<DateOnly> UpTo(DateOnly lastDay) => DecisionCalendar.Quarterly(_productionStart, lastDay);
+    public static IReadOnlyList<DateOnly> QuarterlyUpTo(DateOnly lastDay) => DecisionCalendar.Quarterly(_productionStart, lastDay);
 }

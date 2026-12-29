@@ -19,12 +19,14 @@ public sealed class MacroIndicatorsImportTests(IntegrationTestWebAppFactory fact
         ImportMacroAsync(time, country, code, [(_january, 1.5), (_february, februaryValue)]);
 
     [Fact]
-    public async Task Should_NotAppendUnchangedValuesAndAppendCorrectionAsNewRow()
+    public async Task Should_NotAppendUnchangedValuesAndAppendCorrectionAsNewRow_When_SeriesIsImportedAgain()
     {
         // Act
         var firstImportCount = await Import(_monday, Country, "SAME", -0.4);
         var unchangedImportCount = await Import(_monday, Country, "SAME", -0.4);
         var correctionImportCount = await Import(_tuesday, Country, "SAME", -0.3);
+
+        // Assert
         await using var dbContext = CreateDbContext();
         var indicator = await dbContext.MacroIndicators.SingleAsync(x => x.Country == Country && x.Code == "SAME", TestContext.Current.CancellationToken);
         var february = await dbContext.MacroIndicatorValues
@@ -32,8 +34,6 @@ public sealed class MacroIndicatorsImportTests(IntegrationTestWebAppFactory fact
             .OrderBy(x => x.FetchedAt)
             .Select(x => new { x.FetchedAt, x.Value })
             .ToListAsync(TestContext.Current.CancellationToken);
-
-        // Assert
         firstImportCount.ShouldBe(2);
         unchangedImportCount.ShouldBe(0);
         correctionImportCount.ShouldBe(1);
@@ -54,7 +54,7 @@ public sealed class MacroIndicatorsImportTests(IntegrationTestWebAppFactory fact
     }
 
     [Fact]
-    public async Task Should_ApplyDescriptionsFromFileAndLeaveUnknownCodesUndescribed()
+    public async Task Should_ApplyDescriptionsFromFileAndLeaveUnknownCodesUndescribed_When_ImportingDescribedAndUnknownCodes()
     {
         // Arrange
         var undescribedCode = UniqueCode("N");
@@ -62,11 +62,11 @@ public sealed class MacroIndicatorsImportTests(IntegrationTestWebAppFactory fact
         // Act
         await Import(_monday, DescribedCountry, DescribedCode, 3.75);
         await Import(_monday, DescribedCountry, undescribedCode, 1.0);
+
+        // Assert
         await using var dbContext = CreateDbContext();
         var described = await dbContext.MacroIndicators.SingleAsync(x => x.Country == DescribedCountry && x.Code == DescribedCode, TestContext.Current.CancellationToken);
         var undescribed = await dbContext.MacroIndicators.SingleAsync(x => x.Country == DescribedCountry && x.Code == undescribedCode, TestContext.Current.CancellationToken);
-
-        // Assert
         described.Name.ShouldBe("Inflacja CPI r/r");
         described.Kind.ShouldBe(MacroIndicatorKind.Inflation);
         described.Unit.ShouldBe(MacroUnit.Percent);

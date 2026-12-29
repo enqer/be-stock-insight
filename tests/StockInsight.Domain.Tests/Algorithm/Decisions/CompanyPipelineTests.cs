@@ -34,7 +34,7 @@ public sealed class CompanyPipelineTests
     }
 
     [Fact]
-    public void Should_ApplyOldGapCutAfterTheFullSeriesIsBuilt()
+    public void Should_ApplyOldGapCutAfterTheFullSeriesIsBuilt_When_SeriesHasOldGap()
     {
         // Arrange
         var labels = Enumerable.Range(0, 50).Select(x => TestQuarters.QuarterLabel(x < 20 ? x : x + 4)).ToArray();

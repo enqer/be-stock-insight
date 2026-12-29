@@ -8,7 +8,7 @@ namespace StockInsight.IntegrationTests.Features.Macro;
 public sealed class GetMacroIndicatorValuesTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_ReturnHistoryOldestFirstWithNewestVersionOfEachPeriod()
+    public async Task Should_ReturnHistoryOldestFirstWithNewestVersionOfEachPeriod_When_ValueWasCorrected()
     {
         // Arrange
         const string country = "QD";

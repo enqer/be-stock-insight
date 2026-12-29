@@ -7,6 +7,8 @@ namespace StockInsight.Domain.Tests.Builders;
 
 internal static class TestQuarters
 {
+    private const int DaysPerQuarter = 91;
+
     public static IReadOnlyList<Quarter> With(
         (Expression<Func<Quarter, double?>> Field, double?[] Values)[] series,
         string[]? periodLabels = null,
@@ -33,8 +35,8 @@ internal static class TestQuarters
     public static string QuarterLabel(int index) =>
         string.Create(CultureInfo.InvariantCulture, $"Q{index % 4 + 1} {2000 + index / 4}");
 
-    public static string[] Dates(int count, DateOnly from, int stepDays = 91) =>
-        [.. Enumerable.Range(0, count).Select(x => Date(from.AddDays(x * stepDays)))];
+    public static string[] Dates(int count, DateOnly from) =>
+        [.. Enumerable.Range(0, count).Select(x => Date(from.AddDays(x * DaysPerQuarter)))];
 
     public static string Date(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 

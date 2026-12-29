@@ -7,7 +7,7 @@ namespace StockInsight.IntegrationTests.Features.Watchlist;
 public sealed class RemoveFromWatchlistTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_RemoveOnlyCallersEntry()
+    public async Task Should_RemoveOnlyCallersEntry_When_OtherUserWatchesSameStock()
     {
         // Arrange
         var user = await SeedUserAsync();

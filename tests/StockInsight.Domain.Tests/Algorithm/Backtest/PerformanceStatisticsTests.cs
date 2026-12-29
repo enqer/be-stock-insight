@@ -6,7 +6,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Backtest;
 public sealed class PerformanceStatisticsTests
 {
     [Fact]
-    public void Should_UseCalendarYearsForCagrMeasureDrawdownFromPeakAndCountFallingPeriodsAsBad()
+    public void Should_UseCalendarYearsForCagrMeasureDrawdownFromPeakAndCountFallingPeriodsAsBad_When_CurveRisesFallsAndRecovers()
     {
         // Arrange
         CurvePoint[] curve =

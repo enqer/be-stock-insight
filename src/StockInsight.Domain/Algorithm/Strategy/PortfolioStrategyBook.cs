@@ -1,4 +1,5 @@
 using StockInsight.Domain.Aggregates.Portfolios;
+using StockInsight.Domain.Aggregates.Portfolios.Enums;
 
 namespace StockInsight.Domain.Algorithm.Strategy;
 
@@ -35,19 +36,29 @@ public sealed class PortfolioStrategyBook(Portfolio portfolio, IReadOnlyDictiona
     }
 
     public void TrimTo(DateOnly tradeDate, string ticker, double targetValue, double price) =>
-        Book(portfolio.Sell, tradeDate, ticker, (Units(ticker) * price - targetValue) / price, price);
+        Book(TransactionKind.Sell, tradeDate, ticker, (Units(ticker) * price - targetValue) / price, price);
 
     public void TopUpTo(DateOnly tradeDate, string ticker, double targetValue, double price) =>
-        Book(portfolio.Buy, tradeDate, ticker, Math.Min(targetValue - Units(ticker) * price, Cash) / price, price);
+        Book(TransactionKind.Buy, tradeDate, ticker, Math.Min(targetValue - Units(ticker) * price, Cash) / price, price);
 
     public void Buy(DateOnly tradeDate, string ticker, double amount, double price) =>
-        Book(portfolio.Buy, tradeDate, ticker, amount / price, price);
+        Book(TransactionKind.Buy, tradeDate, ticker, amount / price, price);
 
-    private void Book(Action<DateOnly, Guid, decimal, decimal, decimal> trade, DateOnly tradeDate, string ticker, double units, double price)
+    private void Book(TransactionKind kind, DateOnly tradeDate, string ticker, double units, double price)
     {
-        if (Transaction.TradableQuantity((decimal)units, (decimal)price) is { } quantity)
+        if (Transaction.TradableQuantity((decimal)units, (decimal)price) is not { } quantity)
         {
-            trade(tradeDate, instrumentIdByTicker[ticker], quantity, (decimal)price, 0m);
+            return;
+        }
+
+        var instrument = instrumentIdByTicker[ticker];
+        if (kind == TransactionKind.Sell)
+        {
+            portfolio.Sell(tradeDate, instrument, quantity, (decimal)price, 0m);
+        }
+        else
+        {
+            portfolio.Buy(tradeDate, instrument, quantity, (decimal)price, 0m);
         }
     }
 }

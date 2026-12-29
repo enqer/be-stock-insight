@@ -15,6 +15,7 @@ using StockInsight.Domain.Algorithm.Strategy.Ranking.Models;
 using StockInsight.Domain.ValueObjects;
 using StockInsight.Features.Common.Handlers;
 using StockInsight.Features.Decisions.Common;
+using StockInsight.Features.Portfolios.Common;
 using StockInsight.Features.Portfolios.Common.Sessions;
 using StockInsight.Infrastructure.Macro;
 using StockInsight.Infrastructure.Persistence;
@@ -24,8 +25,6 @@ namespace StockInsight.Features.Portfolios.RunSystemPortfolio;
 
 public static partial class RunSystemPortfolio
 {
-    public const string PortfolioName = "Portfel modelowy";
-    public const decimal StartingCapital = 100_000m;
 
     internal sealed class Handler(AppDbContext dbContext, ISqlRepository sql, DecisionUniverseLoader loader, TimeProvider time, ILogger<Handler> logger) : IHandler
     {
@@ -84,8 +83,8 @@ public static partial class RunSystemPortfolio
 
         private Portfolio Open(DateOnly date)
         {
-            var portfolio = Portfolio.Create(PortfolioName, User.SystemId);
-            portfolio.Deposit(date, StartingCapital);
+            var portfolio = Portfolio.Create(SystemPortfolio.Name, User.SystemId);
+            portfolio.Deposit(date, SystemPortfolio.StartingCapital);
             dbContext.Portfolios.Add(portfolio);
             return portfolio;
         }

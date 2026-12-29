@@ -33,6 +33,24 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
 
     public IReadOnlyDictionary<Guid, decimal> CostBasis() => ReplayCosts().CostByInstrument;
 
+    public decimal NetDeposits() => Active.Sum(x => x.NetDeposit);
+
+    public PortfolioValuation ValueAt(IReadOnlyDictionary<Guid, decimal> closeByInstrument)
+    {
+        var holdings = Holdings();
+        var costBasis = CostBasis();
+        return new PortfolioValuation(
+            holdings.Cash,
+            NetDeposits(),
+            [
+                .. holdings.Positions.Select(x =>
+                {
+                    decimal? close = closeByInstrument.TryGetValue(x.Key, out var known) ? known : null;
+                    return new PositionValuation(x.Key, x.Value, RoundedToMoney(costBasis[x.Key]), close, close is { } knownClose ? RoundedToMoney(knownClose * x.Value) : null);
+                }),
+            ]);
+    }
+
     public IReadOnlyDictionary<Guid, decimal> CostOfSharesSold() => ReplayCosts().CostBySale;
 
     private (IReadOnlyDictionary<Guid, decimal> CostByInstrument, IReadOnlyDictionary<Guid, decimal> CostBySale) ReplayCosts()
@@ -45,7 +63,7 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
             .OrderBy(x => x.Date)
             .ThenBy(x => x.Kind != TransactionKind.Split)
             .ThenBy(x => x.Kind == TransactionKind.Sell)
-            .ThenBy(x => x.Id);
+            .ThenBy(x => x.Sequence);
         foreach (var transaction in positionChangesSplitsThenBuysThenSellsWithinDay)
         {
             var instrument = transaction.InstrumentId!.Value;
@@ -68,17 +86,23 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
         return (quantities.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => costs[x.Key]), costBySale);
     }
 
-    public void Deposit(DateOnly date, decimal amount) => Add(Transaction.CashFlow(Id, date, TransactionKind.Deposit, amount));
+    public void Deposit(DateOnly date, decimal amount, Guid? requestId = null) =>
+        Add(Transaction.CashFlow(NextPosition(requestId), date, TransactionKind.Deposit, amount));
 
-    public void Withdraw(DateOnly date, decimal amount) => Add(Transaction.CashFlow(Id, date, TransactionKind.Withdrawal, amount));
+    public void Withdraw(DateOnly date, decimal amount, Guid? requestId = null) =>
+        Add(Transaction.CashFlow(NextPosition(requestId), date, TransactionKind.Withdrawal, amount));
 
-    public void Buy(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee) => Add(Transaction.Trade(Id, date, TransactionKind.Buy, instrumentId, quantity, price, fee));
+    public void Buy(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee, Guid? requestId = null) =>
+        Add(Transaction.Trade(NextPosition(requestId), date, TransactionKind.Buy, instrumentId, quantity, price, fee));
 
-    public void Sell(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee) => Add(Transaction.Trade(Id, date, TransactionKind.Sell, instrumentId, quantity, price, fee));
+    public void Sell(DateOnly date, Guid instrumentId, decimal quantity, decimal price, decimal fee, Guid? requestId = null) =>
+        Add(Transaction.Trade(NextPosition(requestId), date, TransactionKind.Sell, instrumentId, quantity, price, fee));
 
-    public void ReceiveDividend(DateOnly date, Guid instrumentId, decimal amount) => Add(Transaction.Dividend(Id, date, instrumentId, amount));
+    public void ReceiveDividend(DateOnly date, Guid instrumentId, decimal amount, Guid? requestId = null) =>
+        Add(Transaction.Dividend(NextPosition(requestId), date, instrumentId, amount));
 
-    public void SplitShares(DateOnly date, Guid instrumentId, int oldShares, int newShares) => Add(Transaction.Split(Id, date, instrumentId, oldShares, newShares));
+    public void SplitShares(DateOnly date, Guid instrumentId, int oldShares, int newShares, Guid? requestId = null) =>
+        Add(Transaction.Split(NextPosition(requestId), date, instrumentId, oldShares, newShares));
 
     public void DeleteTransaction(Guid transactionId)
     {
@@ -87,6 +111,8 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
         EnsureHistoryStaysValid(Active.Where(x => x != transaction));
         _transactions.Remove(transaction);
     }
+
+    private static decimal RoundedToMoney(decimal amount) => Math.Round(amount, Transaction.MoneyDecimals, MidpointRounding.AwayFromZero);
 
     private static string ValidName(string name)
     {
@@ -100,8 +126,16 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
         return trimmedName;
     }
 
+    private LedgerPosition NextPosition(Guid? requestId) =>
+        new(Id, _transactions.Count == 0 ? 1 : _transactions.Max(x => x.Sequence) + 1, requestId);
+
     private void Add(Transaction transaction)
     {
+        if (transaction.RequestId is { } requestId && _transactions.Any(x => x.RequestId == requestId))
+        {
+            return;
+        }
+
         EnsureHistoryStaysValid([.. Active, transaction]);
         _transactions.Add(transaction);
     }
@@ -115,7 +149,7 @@ public sealed class Portfolio : AuditableEntity, IAggregateRoot
         var transactionsByDaySplitsFirst = transactions
             .OrderBy(x => x.Date)
             .ThenBy(x => x.Kind != TransactionKind.Split)
-            .ThenBy(x => x.Id)
+            .ThenBy(x => x.Sequence)
             .GroupBy(x => x.Date);
         foreach (var day in transactionsByDaySplitsFirst)
         {

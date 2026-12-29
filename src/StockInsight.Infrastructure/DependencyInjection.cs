@@ -14,6 +14,7 @@ using StockInsight.Infrastructure.Persistence.Interceptors;
 using StockInsight.Infrastructure.Providers.Browser;
 using StockInsight.Infrastructure.Providers.ExchangeRates;
 using StockInsight.Infrastructure.Providers.Financial;
+using StockInsight.Infrastructure.Providers.Financial.StockWatch;
 using StockInsight.Infrastructure.Seeds;
 
 namespace StockInsight.Infrastructure;
@@ -39,9 +40,11 @@ public static class DependencyInjection
     {
         var dataSource = NpgsqlDataSource.Create(connectionString);
         builder.Services.AddSingleton(_ => dataSource);
-        builder.Services.AddDbContext<AppDbContext>((services, x) => x
-            .UseNpgsql(dataSource)
-            .AddInterceptors(new AuditableInterceptor(services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ICurrentUser>().Id)));
+        builder.Services.AddDbContext<AppDbContext>((services, x) =>
+        {
+            var currentUser = services.GetRequiredService<ICurrentUser>();
+            x.UseNpgsql(dataSource).AddInterceptors(new AuditableInterceptor(services.GetRequiredService<TimeProvider>(), () => currentUser.Id));
+        });
         builder.EnrichNpgsqlDbContext<AppDbContext>(x => x.DisableRetry = true);
         builder.Services.AddSingleton<ISqlRepository, SqlRepository>();
     }
@@ -73,7 +76,7 @@ public static class DependencyInjection
                 $"missing StockWatch URLs in section '{FinancialProviderOptions.Section}'")
             .ValidateOnStart();
         services.AddScoped<PlaywrightBrowser>();
-        services.AddScoped<IFinancialProvider, FinancialProvider>();
+        services.AddScoped<IFinancialProvider, StockWatchFinancialProvider>();
     }
 
     private static void AddExchangeRateProvider(this IServiceCollection services)

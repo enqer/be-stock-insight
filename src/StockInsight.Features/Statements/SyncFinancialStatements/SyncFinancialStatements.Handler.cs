@@ -31,7 +31,7 @@ public static partial class SyncFinancialStatements
                 })
                 .ToDictionaryAsync(x => x.Slug, cancellationToken);
 
-            var listedCompanies = await financialProvider.FetchCompaniesAsync();
+            var listedCompanies = await financialProvider.FetchCompaniesAsync(cancellationToken);
             foreach (var listed in listedCompanies)
             {
                 var isUpToDate = storedCompanyBySlug.TryGetValue(listed.Slug, out var stored)
@@ -59,7 +59,7 @@ public static partial class SyncFinancialStatements
 
         private async Task SyncCompanyAsync(string slug, DateOnly today, CancellationToken cancellationToken)
         {
-            var details = await financialProvider.FetchCompanyAsync(slug);
+            var details = await financialProvider.FetchCompanyAsync(slug, cancellationToken);
             if (details.Warnings.Count > 0)
             {
                 logger.LogWarning("Warnings occurred trying to sync financial data for: {Slug} with warnings: {Warnings}", slug, details.Warnings);

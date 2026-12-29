@@ -18,7 +18,8 @@ public static partial class AddCorporateAction
         [property: JsonRequired] string Ticker,
         decimal? Amount,
         int? OldShares,
-        int? NewShares);
+        int? NewShares,
+        Guid? RequestId = null);
 
     internal sealed class Endpoint : IEndpoint
     {

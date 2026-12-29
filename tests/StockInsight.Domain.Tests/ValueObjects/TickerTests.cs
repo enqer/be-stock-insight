@@ -5,7 +5,7 @@ namespace StockInsight.Domain.Tests.ValueObjects;
 public sealed class TickerTests
 {
     [Fact]
-    public void Should_NormalizeSymbolToUpperCaseWithoutWhitespace()
+    public void Should_NormalizeSymbolToUpperCaseWithoutWhitespace_When_SymbolHasLowerCaseAndSpaces()
     {
         // Act
         var ticker = new Ticker("  cdr ");

@@ -15,7 +15,7 @@ public static partial class GetCompanies
             var yearAgo = MarketTime.Today(time).AddYears(-1).ToDateTime(TimeOnly.MinValue);
             var parameters = new { InstrumentKind = InstrumentKind.Stock, YearAgo = yearAgo };
             var rows = await sql.QueryAsync<CompanyRow>(CompanyRow.Sql, parameters, cancellationToken);
-            return rows.Select(x => new Response(x.Id, x.Ticker, x.Name, x.MacroSector, x.Sector, x.Close, x.Volume, x.RecentCloses ?? [])).ToList();
+            return rows.Select(x => new Response(x.Id, x.Ticker, x.Name, x.MacroSector, x.Sector, x.Close, x.PreviousClose, x.Volume, x.RecentCloses ?? [])).ToList();
         }
     }
 }

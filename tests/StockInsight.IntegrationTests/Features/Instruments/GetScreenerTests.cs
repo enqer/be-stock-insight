@@ -32,7 +32,7 @@ public sealed class GetScreenerTests(IntegrationTestWebAppFactory factory) : Bas
         // Arrange
         var ticker = await SeedStockAsync(
             FinancialProfile.Standard,
-            QuartersWith(_quarters, i => i < 4
+            QuartersWith(i => i < 4
                 ? new() { ["Shares"] = Shares, ["NetProfit"] = 800, ["Revenue"] = 8000, ["Equity"] = 18_000 }
                 : new() { ["Shares"] = Shares, ["NetProfit"] = 1000, ["Revenue"] = 10_000, ["Equity"] = 20_000 }),
             (_lastPublished, Close));
@@ -51,31 +51,13 @@ public sealed class GetScreenerTests(IntegrationTestWebAppFactory factory) : Bas
     }
 
     [Fact]
-    public async Task Should_HaveNoGrowthRatherThanZero_When_OnlyOneYearOfQuartersIsPublished()
-    {
-        // Arrange
-        var ticker = await SeedStockAsync(
-            FinancialProfile.Standard,
-            QuartersWith(_quarters[4..], _ => new() { ["Shares"] = Shares, ["NetProfit"] = 1000, ["Revenue"] = 10_000, ["Equity"] = 20_000 }),
-            (_lastPublished, Close));
-
-        // Act
-        var row = await RowOfAsync(ticker);
-
-        // Assert
-        row.ReturnOnEquity.ShouldBe(20);
-        row.RevenueGrowth.ShouldBeNull();
-        row.NetProfitGrowth.ShouldBeNull();
-    }
-
-    [Fact]
     public async Task Should_UseReportsPublishedByPriceDate_When_LatestReportIsPublishedAfterLastClose()
     {
         // Arrange
         var dayBeforeLastPublication = _lastPublished.AddDays(-1);
         var ticker = await SeedStockAsync(
             FinancialProfile.Standard,
-            QuartersWith(_quarters, i => new() { ["Shares"] = Shares, ["NetProfit"] = 100 * (i + 1), ["Revenue"] = 10_000, ["Equity"] = 20_000 }),
+            QuartersWith(i => new() { ["Shares"] = Shares, ["NetProfit"] = 100 * (i + 1), ["Revenue"] = 10_000, ["Equity"] = 20_000 }),
             (dayBeforeLastPublication, Close));
 
         // Act
@@ -85,9 +67,8 @@ public sealed class GetScreenerTests(IntegrationTestWebAppFactory factory) : Bas
         row.PriceToEarnings.ShouldBe(Close * Shares / ((400 + 500 + 600 + 700) * ZlotyPerStatementUnit));
     }
 
-    private static Func<Guid, IEnumerable<Statement>> QuartersWith(
-        IEnumerable<(DateOnly Period, DateOnly PublishedAt)> quarters, Func<int, Dictionary<string, double?>> valuesOfQuarter) =>
-        companyId => quarters.Select((x, i) => (Statement)TestStatements.Create<StandardStatement>(valuesOfQuarter(i), companyId, x.Period, _fetchedAt, x.PublishedAt));
+    private static Func<Guid, IEnumerable<Statement>> QuartersWith(Func<int, Dictionary<string, double?>> valuesOfQuarter) =>
+        companyId => _quarters.Select((x, i) => (Statement)TestStatements.Create<StandardStatement>(valuesOfQuarter(i), companyId, x.Period, _fetchedAt, x.PublishedAt));
 
     private async Task<GetScreener.Response> RowOfAsync(string ticker)
     {

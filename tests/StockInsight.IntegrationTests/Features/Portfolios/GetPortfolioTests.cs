@@ -36,7 +36,7 @@ public sealed class GetPortfolioTests(IntegrationTestWebAppFactory factory) : Ba
         (position.Cost, position.Profit).ShouldBe((101m, (decimal?)24m));
         portfolio.Value.ShouldBe(1_024m);
         portfolio.Profit.ShouldBe(24m);
-        portfolio.Transactions.Select(x => x.Ticker).ShouldBe([null, ticker], ignoreOrder: true);
+        portfolio.Transactions.Select(x => x.Ticker).ShouldBe([null, ticker]);
     }
 
     [Fact]

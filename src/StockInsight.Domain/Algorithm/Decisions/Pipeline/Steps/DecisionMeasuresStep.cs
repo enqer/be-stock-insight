@@ -14,10 +14,9 @@ public static class DecisionMeasuresStep
         for (var position = 0; position < periodsByPublication.Count; position++)
         {
             var period = periodsByPublication[position];
-            var fourDecisionsEarlier = periodsByPublication[Math.Max(0, position - 4)];
+            var fourDecisionsEarlierOrFirst = periodsByPublication[Math.Max(0, position - 4)];
             var decisionDate = period.PublicationDate;
             var capital = CapitalMeasures.At(quarters, period.PeriodIndex, prepared.MinoritiesInsideEquity);
-            var averageCapitalIfCurrentPositive = capital.InvestedCapital > 0 ? capital.AverageInvestedCapital : null;
 
             series.Add(new DecisionPoint
             {
@@ -25,11 +24,11 @@ public static class DecisionMeasuresStep
                 PeriodEnd = period.PeriodEnd,
                 PublicationDate = period.PublicationDate,
                 PeriodIndex = period.PeriodIndex,
-                Returns = ReturnMeasures.At(quarters, period, averageCapitalIfCurrentPositive),
+                Returns = ReturnMeasures.At(quarters, period, capital),
                 Capital = capital,
                 CostOfCapital = CostOfCapitalMeasures.At(quarters, period.PeriodIndex, decisionDate, prices, indexPrices, riskFreeRate),
                 Earnings = EarningsMeasures.At(quarters, period),
-                Quality = QualityMeasures.At(quarters, prepared.MinoritiesInsideEquity, period, fourDecisionsEarlier),
+                Quality = QualityMeasures.At(quarters, prepared.MinoritiesInsideEquity, period, fourDecisionsEarlierOrFirst),
             });
         }
 

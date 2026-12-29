@@ -8,7 +8,7 @@ namespace StockInsight.IntegrationTests.Features.Portfolios;
 public sealed class CreatePortfolioTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_CreatePortfolioOwnedByCaller()
+    public async Task Should_CreatePortfolioOwnedByCaller_When_NameHasSurroundingSpaces()
     {
         // Arrange
         var owner = await SeedUserAsync();

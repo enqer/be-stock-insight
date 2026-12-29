@@ -12,12 +12,12 @@ public sealed class EarningsAnomalyCondition : IEntryCondition
     {
         if (point.Returns.Roic is not { } roic || point.Returns.NormalisedRoic is not { } normalised || normalised <= 0)
         {
-            return ConditionCheck.Skipped(GateReason.EarningsAnomaly, "brak ROIC znormalizowanego");
+            return ConditionCheck.Skipped(GateReason.EarningsAnomaly);
         }
 
         var ratio = roic / normalised;
         return ratio > MaxRoicToNormalisedRoic
-            ? ConditionCheck.Failed(GateReason.EarningsAnomaly, string.Create(CultureInfo.InvariantCulture, $"anomalia zysku {ratio:F1}x"))
-            : ConditionCheck.Passed(GateReason.EarningsAnomaly, string.Create(CultureInfo.InvariantCulture, $"ROIC {ratio:F1}x znormalizowanego"));
+            ? ConditionCheck.Failed(GateReason.EarningsAnomaly, () => string.Create(CultureInfo.InvariantCulture, $"anomalia zysku {ratio:F1}x"))
+            : ConditionCheck.Passed(GateReason.EarningsAnomaly);
     }
 }

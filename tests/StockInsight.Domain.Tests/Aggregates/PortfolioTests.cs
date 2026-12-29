@@ -11,12 +11,6 @@ public sealed class PortfolioTests
     private static readonly DateOnly _wednesday = new(2026, 11, 11);
     private static readonly Guid _lpp = Guid.CreateVersion7();
 
-    private static void WaitForNextMillisecondSoNextTransactionIdIsLater()
-    {
-        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        SpinWait.SpinUntil(() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() > now);
-    }
-
     private static Portfolio Funded(decimal cash, DateOnly? on = null)
     {
         var portfolio = Portfolio.Create("Portfel modelowy", User.SystemId);
@@ -162,7 +156,6 @@ public sealed class PortfolioTests
 
         // Act
         portfolio.Buy(_tuesday, _lpp, 20m, 35m, 0m);
-        WaitForNextMillisecondSoNextTransactionIdIsLater();
         portfolio.SplitShares(_tuesday, _lpp, 1, 10);
         portfolio.Sell(_tuesday, _lpp, 60m, 36m, 0m);
 
@@ -187,7 +180,7 @@ public sealed class PortfolioTests
     }
 
     [Fact]
-    public void Should_AddDividendToCashWithoutChangingPositionOrCost()
+    public void Should_AddToCashWithoutChangingPositionOrCost_When_DividendIsReceived()
     {
         // Arrange
         var portfolio = Funded(1_000m);
@@ -216,6 +209,92 @@ public sealed class PortfolioTests
         // Assert
         portfolio.Holdings().Cash.ShouldBe(1_130m);
         portfolio.Holdings().Positions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Should_CountOnlyDepositsLessWithdrawals_When_SummingNetDeposits()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 50m, 2m);
+        portfolio.ReceiveDividend(_tuesday, _lpp, 30m);
+        portfolio.Sell(_tuesday, _lpp, 4m, 60m, 1m);
+        portfolio.SplitShares(_wednesday, _lpp, oldShares: 1, newShares: 2);
+        portfolio.Deposit(_wednesday, 250m);
+        portfolio.Withdraw(_wednesday, 400m);
+
+        // Act
+        var netDeposits = portfolio.NetDeposits();
+
+        // Assert
+        netDeposits.ShouldBe(850m);
+    }
+
+    [Fact]
+    public void Should_NumberTransactionsInOrderOfRecording_When_ManyAreRecordedAtOnce()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+
+        // Act
+        portfolio.Buy(_monday, _lpp, 1m, 10m, 0m);
+        portfolio.Deposit(_monday, 5m);
+        portfolio.Withdraw(_monday, 5m);
+
+        // Assert
+        portfolio.Transactions.Select(x => (x.Kind, x.Sequence)).ShouldBe(
+            [(TransactionKind.Deposit, 1), (TransactionKind.Buy, 2), (TransactionKind.Deposit, 3), (TransactionKind.Withdrawal, 4)]);
+    }
+
+    [Fact]
+    public void Should_RecordOnce_When_SameRequestIsRepeated()
+    {
+        // Arrange
+        var requestId = Guid.NewGuid();
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 10m, 50m, 0m);
+        portfolio.Sell(_tuesday, _lpp, 10m, 60m, 0m, requestId);
+
+        // Act
+        portfolio.Sell(_tuesday, _lpp, 10m, 60m, 0m, requestId);
+        portfolio.Deposit(_wednesday, 100m, requestId);
+
+        // Assert
+        portfolio.Transactions.Count.ShouldBe(3);
+        portfolio.Holdings().Cash.ShouldBe(1_100m);
+    }
+
+    [Fact]
+    public void Should_ValuePositionsAtCloseRoundedToGrosz_When_EveryHeldStockHasClose()
+    {
+        // Arrange
+        var dnp = Guid.CreateVersion7();
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 3m, 10m, 1m);
+        portfolio.Buy(_monday, dnp, 1m, 50m, 0m);
+
+        // Act
+        var valuation = portfolio.ValueAt(new Dictionary<Guid, decimal> { [_lpp] = 10.335m, [dnp] = 55m });
+
+        // Assert
+        valuation.Positions.Select(x => (x.InstrumentId, x.Cost, x.Value, x.Profit)).ShouldBe(
+            [(_lpp, 31m, (decimal?)31.01m, (decimal?)0.01m), (dnp, 50m, (decimal?)55m, (decimal?)5m)]);
+        (valuation.Cash, valuation.Value, valuation.Profit).ShouldBe((919m, (decimal?)1_005.01m, (decimal?)5.01m));
+    }
+
+    [Fact]
+    public void Should_HaveNoTotalValue_When_HeldStockHasNoClose()
+    {
+        // Arrange
+        var portfolio = Funded(1_000m);
+        portfolio.Buy(_monday, _lpp, 3m, 10m, 0m);
+
+        // Act
+        var valuation = portfolio.ValueAt(new Dictionary<Guid, decimal>());
+
+        // Assert
+        valuation.Positions.ShouldHaveSingleItem().Value.ShouldBeNull();
+        (valuation.Value, valuation.Profit).ShouldBe(((decimal?)null, (decimal?)null));
     }
 
     [Fact]
@@ -294,6 +373,22 @@ public sealed class PortfolioTests
 
         // Assert
         Should.Throw<InvalidOperationException>(act);
+    }
+
+    [Fact]
+    public void Should_AcceptDeletion_When_LaterDepositOnSameDayStillCoversPurchase()
+    {
+        // Arrange
+        var portfolio = Funded(100m);
+        portfolio.Buy(_monday, _lpp, 1m, 100m, 0m);
+        portfolio.Deposit(_monday, 100m);
+        var firstDeposit = portfolio.Transactions.First();
+
+        // Act
+        portfolio.DeleteTransaction(firstDeposit.Id);
+
+        // Assert
+        portfolio.Holdings().Cash.ShouldBe(0m);
     }
 
     [Fact]
@@ -398,7 +493,7 @@ public sealed class PortfolioTests
     }
 
     [Fact]
-    public void Should_RejectInvalidValuesAndChangeNothing()
+    public void Should_RejectAndChangeNothing_When_TransactionValuesAreInvalid()
     {
         // Arrange
         var portfolio = Funded(1_000m);

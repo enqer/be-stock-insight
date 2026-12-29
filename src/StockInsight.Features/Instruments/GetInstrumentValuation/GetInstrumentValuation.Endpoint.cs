@@ -6,7 +6,7 @@ namespace StockInsight.Features.Instruments.GetInstrumentValuation;
 
 public static partial class GetInstrumentValuation
 {
-    public sealed record Response(ValuationMultiple? Multiple, IReadOnlyList<ValuationMultiple> AvailableMultiples, IReadOnlyList<ValuationPoint> Points);
+    public sealed record Response(ValuationMultiple Multiple, IReadOnlyList<ValuationMultiple> AvailableMultiples, IReadOnlyList<ValuationPoint> Points);
 
     public sealed record ValuationPoint(DateOnly Date, double? Value);
 
@@ -17,7 +17,7 @@ public static partial class GetInstrumentValuation
                 .WithName(nameof(GetInstrumentValuation))
                 .WithTags(nameof(Instruments));
 
-        private static async Task<Ok<Response>> Invoke(string ticker, ValuationMultiple? multiple, Handler handler, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await handler.HandleAsync(ticker, multiple, cancellationToken));
+        private static async Task<Results<Ok<Response>, NotFound>> Invoke(string ticker, ValuationMultiple? multiple, Handler handler, CancellationToken cancellationToken) =>
+            await handler.HandleAsync(ticker, multiple, cancellationToken) is { } valuation ? TypedResults.Ok(valuation) : TypedResults.NotFound();
     }
 }

@@ -8,7 +8,7 @@ public sealed class NumericTypeRuleTests
     private const string LedgerNamespace = "StockInsight.Domain.Aggregates.Portfolios";
 
     [Fact]
-    public void Should_UseDoubleInAlgorithmAndItsInputsAndDecimalOnlyInPortfolioLedger()
+    public void Should_UseDoubleInAlgorithmAndItsInputsAndDecimalOnlyInPortfolioLedger_When_ScanningDomainTypes()
     {
         // Arrange
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
@@ -32,8 +32,12 @@ public sealed class NumericTypeRuleTests
 
     private static bool Forbidden(Type owner, Type member)
     {
-        var type = Nullable.GetUnderlyingType(member) ?? member;
         var ledger = owner.Namespace?.StartsWith(LedgerNamespace, StringComparison.Ordinal) == true;
-        return type == typeof(float) || type == typeof(Half) || type == (ledger ? typeof(double) : typeof(decimal));
+        return TypesWithin(member).Any(x => x == typeof(float) || x == typeof(Half) || x == (ledger ? typeof(double) : typeof(decimal)));
     }
+
+    private static IEnumerable<Type> TypesWithin(Type type) =>
+        type.HasElementType ? TypesWithin(type.GetElementType()!)
+        : type.IsGenericType ? type.GetGenericArguments().SelectMany(TypesWithin)
+        : [type];
 }

@@ -2,12 +2,13 @@ using StockInsight.Domain.Algorithm.Backtest.Enums;
 using StockInsight.Domain.Algorithm.Backtest.Models;
 using StockInsight.Domain.Algorithm.Backtest.Performance.Models;
 using StockInsight.Domain.Algorithm.Strategy;
-using StockInsight.Domain.Algorithm.Strategy.Models;
 
 namespace StockInsight.Domain.Algorithm.Backtest;
 
 public sealed class BacktestBook : IStrategyBook
 {
+    public const double CostBasisPoints = 39;
+
     private const double BasisPointsPerUnit = 1e4;
 
     private readonly double _buyFactor;
@@ -22,9 +23,9 @@ public sealed class BacktestBook : IStrategyBook
     private int _reentries;
     private double _turnover;
 
-    public BacktestBook(StrategyRules rules, DateOnly start)
+    public BacktestBook(DateOnly start)
     {
-        var costRate = rules.CostBasisPoints / BasisPointsPerUnit;
+        var costRate = CostBasisPoints / BasisPointsPerUnit;
         _buyFactor = 1 + costRate;
         _sellFactor = 1 - costRate;
         _curve = [new CurvePoint(start, 1.0, 0)];

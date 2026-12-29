@@ -11,7 +11,7 @@ public static class Beta
     public const double Ceiling = 2.5;
 
     public const double Fallback = 1.0;
-    public const double TaxShield = 1 - MarketConstants.TaxRate;
+    public const double AfterTaxFactor = 1 - MarketConstants.TaxRate;
 
     public static double? Regression(PriceSeries companyPrices, PriceSeries indexPrices, DateOnly asOf)
     {
@@ -20,7 +20,6 @@ public static class Beta
 
         var months = companyCloses.Keys
             .Where(indexCloses.ContainsKey)
-            .Where(x => (asOf.Year - x.Year) * 12 + (asOf.Month - x.Month) <= WindowYears * 12)
             .Order()
             .ToArray();
         if (months.Length < MinObservations)
@@ -52,22 +51,20 @@ public static class Beta
     public static double Unlever(double levered, double windowLeverage)
     {
         var leverageNotBelowZero = Math.Max(0.0, windowLeverage);
-        var unlevered = levered / (1 + TaxShield * leverageNotBelowZero);
+        var unlevered = levered / (1 + AfterTaxFactor * leverageNotBelowZero);
         return Math.Clamp(unlevered, Floor, Ceiling);
     }
 
     public static double Relever(double unlevered, double currentLeverage) =>
-        unlevered * (1 + TaxShield * currentLeverage);
+        unlevered * (1 + AfterTaxFactor * currentLeverage);
 
     private static Dictionary<(int Year, int Month), double> LastCloseOfMonth(PriceSeries series, DateOnly asOf)
     {
+        var firstDayOfWindow = new DateOnly(asOf.Year, asOf.Month, 1).AddMonths(-WindowYears * 12);
         var closes = new Dictionary<(int Year, int Month), double>();
-        foreach (var point in series.Points)
+        foreach (var point in series.Between(firstDayOfWindow, asOf))
         {
-            if (point.Date <= asOf)
-            {
-                closes[(point.Date.Year, point.Date.Month)] = point.Close;
-            }
+            closes[(point.Date.Year, point.Date.Month)] = point.Close;
         }
 
         return closes;

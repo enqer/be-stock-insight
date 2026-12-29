@@ -15,6 +15,7 @@ internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrum
             "ck_instruments_stock_has_company",
             $"(kind = {(int)InstrumentKind.Stock}) = (company_id IS NOT NULL)"));
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
 
         builder.Property(x => x.Ticker)
             .HasConversion(x => x.Symbol, x => new Ticker(x))

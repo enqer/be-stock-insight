@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.Instruments;
@@ -21,7 +22,22 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
     private const decimal BuyFee = 146.25m;
 
     [Fact]
-    public async Task Should_RoundTripPortfolioWithItsHoldings()
+    public async Task Should_RejectHardDelete_When_PortfolioHasTransactions()
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, Deposited));
+        await using var dbContext = CreateDbContext();
+
+        // Act
+        var hardDelete = () => dbContext.Database.ExecuteSqlAsync($"DELETE FROM portfolios WHERE id = {portfolioId}", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await Should.ThrowAsync<PostgresException>(hardDelete)).SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
+    }
+
+    [Fact]
+    public async Task Should_RoundTripPortfolioWithItsHoldings_When_PortfolioIsReloaded()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -37,7 +53,7 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
     }
 
     [Fact]
-    public async Task Should_KeepDeletedTransactionButStopCountingIt()
+    public async Task Should_KeepDeletedTransactionButStopCountingIt_When_TransactionIsDeleted()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -62,7 +78,7 @@ public sealed class PortfolioPersistenceTests(IntegrationTestWebAppFactory facto
     }
 
     [Fact]
-    public void Should_AuditSynchronousSaveWithApplicationClock()
+    public void Should_AuditWithApplicationClock_When_SavingSynchronously()
     {
         // Arrange
         var now = new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero);

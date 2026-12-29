@@ -41,6 +41,19 @@ public sealed class HttpCurrentUserTests
     }
 
     [Fact]
+    public void Should_Throw_When_RequestIsNotAuthenticated()
+    {
+        // Arrange
+        var currentUser = CurrentUser(new DefaultHttpContext());
+
+        // Act
+        var act = () => { _ = currentUser.Id; };
+
+        // Assert
+        Should.Throw<InvalidOperationException>(act);
+    }
+
+    [Fact]
     public void Should_Throw_When_AuthenticatedRequestHasNoSubject()
     {
         // Arrange

@@ -9,16 +9,16 @@ public sealed class RoiicNotBelowWaccCondition : IEntryCondition
     {
         if (point.CostOfCapital.Wacc?.Rate is not { } wacc)
         {
-            return ConditionCheck.Skipped(GateReason.RoiicBelowWacc, "brak WACC");
+            return ConditionCheck.Skipped(GateReason.RoiicBelowWacc);
         }
 
         if (point.Returns.Roiic is not { } roiic)
         {
-            return ConditionCheck.Skipped(GateReason.RoiicBelowWacc, "brak ROIIC");
+            return ConditionCheck.Skipped(GateReason.RoiicBelowWacc);
         }
 
         return roiic < wacc
-            ? ConditionCheck.Failed(GateReason.RoiicBelowWacc, "ROIIC < WACC")
-            : ConditionCheck.Passed(GateReason.RoiicBelowWacc, "ROIIC >= WACC");
+            ? ConditionCheck.Failed(GateReason.RoiicBelowWacc, () => "ROIIC < WACC")
+            : ConditionCheck.Passed(GateReason.RoiicBelowWacc);
     }
 }

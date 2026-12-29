@@ -30,11 +30,11 @@ public sealed class GetCompaniesTests(IntegrationTestWebAppFactory factory) : Ba
     }
 
     [Fact]
-    public async Task Should_ListStocksInOrdinalTickerOrderWithoutIndices()
+    public async Task Should_ListStocksInOrdinalTickerOrderWithoutIndices_When_StocksBanksAndIndicesExist()
     {
         // Arrange
-        await SeedStockAsync(FinancialProfile.Standard, _ => []);
-        await SeedStockAsync(FinancialProfile.Bank, _ => []);
+        var stockTicker = await SeedStockAsync(FinancialProfile.Standard, _ => []);
+        var bankTicker = await SeedStockAsync(FinancialProfile.Bank, _ => []);
         var indexTicker = UniqueTicker();
         await SeedAsync(dbContext => dbContext.Instruments.Add(Instrument.Index(new Ticker(indexTicker), indexTicker)));
         using var client = CreateClient();
@@ -45,11 +45,13 @@ public sealed class GetCompaniesTests(IntegrationTestWebAppFactory factory) : Ba
         // Assert
         var tickers = companies.ShouldNotBeNull().Select(x => x.Ticker).ToList();
         tickers.ShouldBe(tickers.Order(StringComparer.Ordinal));
+        tickers.ShouldContain(stockTicker);
+        tickers.ShouldContain(bankTicker);
         tickers.ShouldNotContain(indexTicker);
     }
 
     [Fact]
-    public async Task Should_ReturnEveryCloseOfTheYearBeforeTodayAsRecentCloses()
+    public async Task Should_ReturnEveryCloseOfTheYearBeforeTodayAsRecentCloses_When_StockHasOlderCloses()
     {
         // Arrange
         var today = MarketTime.Today(TimeProvider.System);
@@ -57,7 +59,7 @@ public sealed class GetCompaniesTests(IntegrationTestWebAppFactory factory) : Ba
             FinancialProfile.Standard,
             _ => [],
             (today.AddYears(-1).AddDays(-1), 10),
-            (today.AddYears(-1).AddDays(1), 11),
+            (today.AddYears(-1).AddDays(2), 11),
             (today.AddDays(-1), 12));
         using var client = CreateClient();
 
@@ -65,6 +67,8 @@ public sealed class GetCompaniesTests(IntegrationTestWebAppFactory factory) : Ba
         var companies = await client.GetFromJsonAsync<List<GetCompanies.Response>>("/companies", TestContext.Current.CancellationToken);
 
         // Assert
-        companies.ShouldNotBeNull().Single(x => x.Ticker == ticker).RecentCloses.ShouldBe([11, 12]);
+        var company = companies.ShouldNotBeNull().Single(x => x.Ticker == ticker);
+        company.RecentCloses.ShouldBe([11, 12]);
+        (company.Close, company.PreviousClose).ShouldBe((12, 11));
     }
 }

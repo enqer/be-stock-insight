@@ -10,7 +10,7 @@ public sealed class AddCashFlowTests(IntegrationTestWebAppFactory factory) : Bas
     private static readonly DateOnly _monday = new(2026, 11, 2);
 
     [Fact]
-    public async Task Should_AddDepositToCash()
+    public async Task Should_AddToCash_When_DepositIsPosted()
     {
         // Arrange
         var owner = await SeedUserAsync();

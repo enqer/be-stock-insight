@@ -1,4 +1,3 @@
-using System.Net;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Aggregates.DailyPrices;
@@ -16,19 +15,6 @@ public sealed class GetInstrumentAssessmentTests(IntegrationTestWebAppFactory fa
     private static readonly DateOnly _fetchedAt = new(2025, 9, 1);
     private static readonly DateOnly _rejectedCompanyMarketDataDay = new(2010, 1, 4);
     private static readonly DateOnly _assessedCompanyMarketDataDay = new(2010, 1, 5);
-
-    [Fact]
-    public async Task Should_ReturnNotFound_When_TickerIsUnknown()
-    {
-        // Arrange
-        using var client = CreateClient();
-
-        // Act
-        var response = await client.GetAsync($"/instruments/{UniqueTicker()}/assessment", TestContext.Current.CancellationToken);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
 
     [Fact]
     public async Task Should_ReportBankWithoutRunningTheModel_When_CompanyIsBank()

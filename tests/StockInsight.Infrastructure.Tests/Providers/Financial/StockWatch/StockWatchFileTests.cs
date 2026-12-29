@@ -5,7 +5,7 @@ namespace StockInsight.Infrastructure.Tests.Providers.Financial.StockWatch;
 public sealed class StockWatchFileTests
 {
     [Fact]
-    public void Should_ReadOnlyRowsWithMoreThanEightFields()
+    public void Should_ReadOnlyRowsWithMoreThanEightFields_When_FileHasShorterRows()
     {
         // Arrange
         var eightFields = Line("Krótki", 7);
@@ -20,7 +20,7 @@ public sealed class StockWatchFileTests
     }
 
     [Fact]
-    public void Should_JoinWrappedLabelWithNextDataRow()
+    public void Should_JoinWrappedLabelWithNextDataRow_When_LabelWrapsToNextLine()
     {
         // Arrange
         var text = "Zobowiązania\n" + Line("długoterminowe", 20);
@@ -46,7 +46,7 @@ public sealed class StockWatchFileTests
     }
 
     [Fact]
-    public void Should_KeepRepeatedLabelsInOrderOfAppearance()
+    public void Should_KeepRepeatedLabelsInOrderOfAppearance_When_LabelRepeats()
     {
         // Arrange
         var text = Line("Kredyty i pożyczki", 20, "1") + "\n" + Line("Kredyty i pożyczki", 20, "2");

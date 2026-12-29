@@ -18,7 +18,8 @@ public static partial class AddTrade
         [property: JsonRequired] string Ticker,
         [property: JsonRequired] decimal Quantity,
         [property: JsonRequired] decimal Price,
-        [property: JsonRequired] decimal Fee);
+        [property: JsonRequired] decimal Fee,
+        Guid? RequestId = null);
 
     internal sealed class Endpoint : IEndpoint
     {

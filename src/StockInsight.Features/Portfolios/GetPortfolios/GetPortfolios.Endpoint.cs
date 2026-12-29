@@ -5,7 +5,7 @@ namespace StockInsight.Features.Portfolios.GetPortfolios;
 
 public static partial class GetPortfolios
 {
-    public sealed record Response(Guid Id, string Name);
+    public sealed record Response(Guid Id, string Name, decimal Cash, decimal NetDeposits, decimal? Value, decimal? Profit, int PositionCount);
 
     internal sealed class Endpoint : IEndpoint
     {

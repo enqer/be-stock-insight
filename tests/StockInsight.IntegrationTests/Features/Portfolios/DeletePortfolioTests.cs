@@ -10,7 +10,7 @@ public sealed class DeletePortfolioTests(IntegrationTestWebAppFactory factory) :
     private static readonly DateOnly _monday = new(2026, 11, 2);
 
     [Fact]
-    public async Task Should_HidePortfolioButKeepItsHistory()
+    public async Task Should_HidePortfolioButKeepItsHistory_When_OwnerDeletesIt()
     {
         // Arrange
         var owner = await SeedUserAsync();

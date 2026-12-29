@@ -6,7 +6,7 @@ namespace StockInsight.IntegrationTests.Features.Watchlist;
 public sealed class GetWatchlistTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Should_ListOnlyOwnStocksInOrderOfAdding()
+    public async Task Should_ListOnlyOwnStocksInOrderOfAdding_When_OtherUserAlsoWatchesStocks()
     {
         // Arrange
         var user = await SeedUserAsync();

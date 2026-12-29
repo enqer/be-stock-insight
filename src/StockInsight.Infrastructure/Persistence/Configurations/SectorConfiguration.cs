@@ -9,6 +9,7 @@ internal sealed class SectorConfiguration : IEntityTypeConfiguration<Sector>
     public void Configure(EntityTypeBuilder<Sector> builder)
     {
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
 
         builder.Property(x => x.MacroSector).HasMaxLength(128);
         builder.Property(x => x.Name).HasMaxLength(128);

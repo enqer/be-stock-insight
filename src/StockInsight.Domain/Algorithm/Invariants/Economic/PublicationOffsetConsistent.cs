@@ -14,7 +14,7 @@ public static class PublicationOffsetConsistent
 
     public static IdentityResult Check(IReadOnlyList<AcceptedCompany> universe)
     {
-        var tally = new IdentityCheck.Tally(Name);
+        var tally = new IdentityTally(Name);
         foreach (var company in universe.OrderBy(x => x.Ticker, StringComparer.Ordinal))
         {
             var lastOffsetByPeriod = new Dictionary<string, int>(StringComparer.Ordinal);

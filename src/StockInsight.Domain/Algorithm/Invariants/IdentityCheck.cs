@@ -34,22 +34,4 @@ public static class IdentityCheck
 
     internal static bool Differs(double expected, double actual, double tolerance = Tolerance) =>
         !(Math.Abs(expected - actual) <= tolerance * Math.Max(1, Math.Abs(actual)));
-
-    internal sealed class Tally(string name)
-    {
-        private readonly List<string> _examples = [];
-        private int _brokenCount;
-        private int _checkedCount;
-
-        public void FailIf(bool broken, Func<string> example)
-        {
-            _checkedCount++;
-            if (broken && ++_brokenCount <= MaxExamples)
-            {
-                _examples.Add(example());
-            }
-        }
-
-        public IdentityResult Result() => new(name, _brokenCount, _checkedCount, _examples);
-    }
 }

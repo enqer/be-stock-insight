@@ -6,7 +6,7 @@ namespace StockInsight.Features.Users.GetCurrentUser;
 
 public static partial class GetCurrentUser
 {
-    public sealed record Response(Guid Id, string UserName, string? Email);
+    public sealed record Response(string UserName, string? Email);
 
     internal sealed class Endpoint : IEndpoint
     {

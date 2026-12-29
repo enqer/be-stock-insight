@@ -5,7 +5,7 @@ using StockInsight.Domain.Aggregates.Common;
 
 namespace StockInsight.Infrastructure.Persistence.Interceptors;
 
-public class AuditableInterceptor(TimeProvider time, Guid userId) : SaveChangesInterceptor
+public class AuditableInterceptor(TimeProvider time, Func<Guid> currentUserId) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -25,40 +25,41 @@ public class AuditableInterceptor(TimeProvider time, Guid userId) : SaveChangesI
     private void Audit(DbContext context)
     {
         var now = time.GetUtcNow();
-        foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>())
+        var userId = currentUserId();
+        foreach (var entry in context.ChangeTracker.Entries<IAuditableEntity>())
         {
             switch (entry.State)
             {
                 case EntityState.Added:
-                    MarkCreated(entry.Entity, now);
+                    MarkCreated(entry, userId, now);
                     break;
                 case EntityState.Modified:
-                    MarkUpdated(entry.Entity, now);
+                    MarkUpdated(entry, userId, now);
                     break;
                 case EntityState.Deleted:
-                    SoftDelete(entry, now);
+                    SoftDelete(entry, userId, now);
                     break;
             }
         }
     }
 
-    private void MarkCreated(AuditableEntity entity, DateTimeOffset now)
+    private static void MarkCreated(EntityEntry<IAuditableEntity> entry, Guid userId, DateTimeOffset now)
     {
-        entity.CreatedById = userId;
-        entity.CreatedAt = now;
-        MarkUpdated(entity, now);
+        entry.Property(x => x.CreatedById).CurrentValue = userId;
+        entry.Property(x => x.CreatedAt).CurrentValue = now;
+        MarkUpdated(entry, userId, now);
     }
 
-    private void MarkUpdated(AuditableEntity entity, DateTimeOffset now)
+    private static void MarkUpdated(EntityEntry<IAuditableEntity> entry, Guid userId, DateTimeOffset now)
     {
-        entity.UpdatedById = userId;
-        entity.UpdatedAt = now;
+        entry.Property(x => x.UpdatedById).CurrentValue = userId;
+        entry.Property(x => x.UpdatedAt).CurrentValue = now;
     }
 
-    private void SoftDelete(EntityEntry<AuditableEntity> entry, DateTimeOffset now)
+    private static void SoftDelete(EntityEntry<IAuditableEntity> entry, Guid userId, DateTimeOffset now)
     {
         entry.State = EntityState.Modified;
-        entry.Entity.DeletedById = userId;
-        entry.Entity.DeletedAt = now;
+        entry.Property(x => x.DeletedById).CurrentValue = userId;
+        entry.Property(x => x.DeletedAt).CurrentValue = now;
     }
 }

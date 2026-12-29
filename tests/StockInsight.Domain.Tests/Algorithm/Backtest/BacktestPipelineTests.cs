@@ -36,7 +36,7 @@ public sealed class BacktestPipelineTests
     ];
 
     [Fact]
-    public void Should_BuyTopOfRankingAtDelayedPrice()
+    public void Should_BuyTopOfRankingAtDelayedPrice_When_FirstDecisionIsMade()
     {
         // Arrange
         var universe = Universe();

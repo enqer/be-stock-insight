@@ -8,13 +8,12 @@ namespace StockInsight.Domain.Algorithm.Calculations.Metrics.CostOfCapital;
 
 public static class WindowLeverage
 {
-    public const int WindowYears = 5;
     public const int MinQuarters = 4;
 
     public static WindowLeverageValue At(IReadOnlyList<Quarter> quarters, int periodIndex)
     {
         var windowLeverages = new List<double>();
-        for (var index = Math.Max(0, periodIndex - WindowYears * 4 + 1); index <= periodIndex; index++)
+        for (var index = Math.Max(0, periodIndex - Beta.WindowYears * 4 + 1); index <= periodIndex; index++)
         {
             if (quarters[index].Equity is { } equity && equity > 0)
             {

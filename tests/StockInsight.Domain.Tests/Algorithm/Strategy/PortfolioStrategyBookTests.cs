@@ -38,7 +38,7 @@ public sealed class PortfolioStrategyBookTests
     }
 
     [Fact]
-    public void Should_KeepHeldTickersInOrderInWhichPositionsWereOpened()
+    public void Should_KeepHeldTickersInOrderInWhichPositionsWereOpened_When_PositionIsClosedAndReopened()
     {
         // Arrange
         var (_, book) = Funded(1_000m);
@@ -51,6 +51,25 @@ public sealed class PortfolioStrategyBookTests
 
         // Assert
         book.HeldTickers.ShouldBe(["DNP", "LPP"]);
+    }
+
+    [Fact]
+    public void Should_KeepPurchaseOrder_When_ManyPositionsAreOpenedOnOneDay()
+    {
+        // Arrange
+        var tickersInPurchaseOrder = Enumerable.Range(0, 12).Select(i => $"T{i * 5 % 12:00}").ToList();
+        var portfolio = Portfolio.Create("Portfel modelowy", User.SystemId);
+        portfolio.Deposit(_date, 12_000m);
+        var book = new PortfolioStrategyBook(portfolio, tickersInPurchaseOrder.ToDictionary(x => x, _ => Guid.CreateVersion7()));
+
+        // Act
+        foreach (var ticker in tickersInPurchaseOrder)
+        {
+            book.Buy(_date, ticker, 1_000, 10);
+        }
+
+        // Assert
+        book.HeldTickers.ShouldBe(tickersInPurchaseOrder);
     }
 
     [Fact]

@@ -34,11 +34,11 @@ public static partial class GetInstrumentValuation
 
     internal sealed class Handler(ISqlRepository sql) : IHandler
     {
-        public async Task<Response> HandleAsync(string ticker, ValuationMultiple? multiple, CancellationToken cancellationToken)
+        public async Task<Response?> HandleAsync(string ticker, ValuationMultiple? multiple, CancellationToken cancellationToken)
         {
             if (await sql.QuerySingleOrDefaultAsync<StockRow>(StockRow.Sql, new { Ticker = new Ticker(ticker).Symbol }, cancellationToken) is not { } stock)
             {
-                return new Response(Multiple: null, AvailableMultiples: [], Points: []);
+                return null;
             }
 
             var availableMultiples = AvailableMultiples(stock.FinancialProfile);
@@ -60,7 +60,7 @@ public static partial class GetInstrumentValuation
     private static IReadOnlyList<ValuationMultiple> AvailableMultiples(FinancialProfile profile) =>
         profile == FinancialProfile.Bank ? _bankMultiples : _standardMultiples;
 
-    private static IReadOnlyList<ValuationPoint> DailyValues(
+    internal static IReadOnlyList<ValuationPoint> DailyValues(
         ValuationMultiple multiple, IReadOnlyList<Statement> statements, IReadOnlyList<(DateOnly Date, double Close)> closesOldestFirst)
     {
         var fundamentalsByPublicationDay = FundamentalTimeline.ByPublicationDay(statements);

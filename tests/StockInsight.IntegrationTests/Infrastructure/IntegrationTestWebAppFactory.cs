@@ -1,3 +1,4 @@
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -37,8 +38,11 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         builder.UseSetting("ConnectionStrings:stockinsight", ConnectionString);
         builder.UseSetting("Authentication:Schemes:Bearer:Authority", TestJwt.Issuer);
         builder.ConfigureTestServices(RemoveHangfireServer);
+        builder.ConfigureTestServices(IgnoreRecurringJobs);
         builder.ConfigureTestServices(TrustTestTokens);
     }
+
+    private static void IgnoreRecurringJobs(IServiceCollection services) => services.AddSingleton<IRecurringJobManager, IgnoredRecurringJobs>();
 
     private static void TrustTestTokens(IServiceCollection services) =>
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>

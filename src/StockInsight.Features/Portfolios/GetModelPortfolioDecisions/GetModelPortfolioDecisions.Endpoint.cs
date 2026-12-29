@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using StockInsight.Domain.Aggregates.Portfolios.Enums;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
 using StockInsight.Features.Common.Endpoints;
@@ -46,7 +47,7 @@ public static partial class GetModelPortfolioDecisions
                 .WithName(nameof(GetModelPortfolioDecisions))
                 .WithTags(nameof(Portfolios));
 
-        private static async Task<IReadOnlyList<Response>> Invoke(Handler handler, CancellationToken cancellationToken) =>
-            await handler.HandleAsync(cancellationToken);
+        private static async Task<Ok<IReadOnlyList<Response>>> Invoke(Handler handler, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await handler.HandleAsync(cancellationToken));
     }
 }

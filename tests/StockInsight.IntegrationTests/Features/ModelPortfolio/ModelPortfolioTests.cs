@@ -12,6 +12,7 @@ using StockInsight.IntegrationTests.Infrastructure;
 
 namespace StockInsight.IntegrationTests.Features.ModelPortfolio;
 
+[Collection(nameof(ModelPortfolioCollection))]
 public sealed class ModelPortfolioTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     private static readonly DateOnly _firstDecision = new(2025, 2, 15);
@@ -35,16 +36,16 @@ public sealed class ModelPortfolioTests(IntegrationTestWebAppFactory factory) : 
         // Assert
         model.ShouldNotBeNull();
         var summary = model.Summary.ShouldNotBeNull();
-        (summary.StartedOn, summary.StartingCapital, summary.Cash, summary.Value).ShouldBe((_firstDecision, 10_000m, 750m, (decimal?)10_950m));
-        (summary.LastDecisionDate, summary.LastExecutedOn, model.NextDecisionDate, model.NextDecisionPending)
-            .ShouldBe(((DateOnly?)_thirdDecision, (DateOnly?)_thirdSession, new DateOnly(2025, 9, 15), true));
+        (summary.StartedOn, summary.NetDeposits, summary.Cash, summary.Value).ShouldBe((_firstDecision, 10_000m, 750m, (decimal?)10_950m));
+        (summary.LastDecisionDate, model.NextDecisionDate, model.NextDecisionPending)
+            .ShouldBe(((DateOnly?)_thirdDecision, new DateOnly(2025, 9, 15), true));
         summary.Return.ShouldNotBeNull().ShouldBe(0.095, tolerance: 1e-9);
         summary.BenchmarkReturn.ShouldNotBeNull().ShouldBe(0.10, tolerance: 1e-9);
-        model.Positions.Select(x => (x.Ticker, x.Quantity, x.HeldSince, x.Cost, x.Value, x.Profit)).ShouldBe(
+        model.Positions.Select(x => (x.Ticker, x.HeldSince, x.Cost, x.Value, x.Profit)).ShouldBe(
         [
-            (kept, 35m, _firstSession, 3_500m, (decimal?)4_200m, (decimal?)700m),
-            (toppedUp, 100m, _firstSession, 1_000m, (decimal?)1_000m, (decimal?)0m),
-            (bought, 200m, _secondDecision, 4_000m, (decimal?)5_000m, (decimal?)1_000m),
+            (kept, _firstSession, 3_500m, (decimal?)4_200m, (decimal?)700m),
+            (toppedUp, _firstSession, 1_000m, (decimal?)1_000m, (decimal?)0m),
+            (bought, _secondDecision, 4_000m, (decimal?)5_000m, (decimal?)1_000m),
         ],
         ignoreOrder: true);
         model.Positions.Select(x => (x.Ticker, Math.Round(x.Weight!.Value, 9))).ShouldBe(

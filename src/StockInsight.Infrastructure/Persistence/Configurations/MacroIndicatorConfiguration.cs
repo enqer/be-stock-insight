@@ -9,6 +9,7 @@ internal sealed class MacroIndicatorConfiguration : IEntityTypeConfiguration<Mac
     public void Configure(EntityTypeBuilder<MacroIndicator> builder)
     {
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
 
         builder.Property(x => x.Country).HasMaxLength(2).IsRequired();
         builder.Property(x => x.Code).HasMaxLength(32).IsRequired();

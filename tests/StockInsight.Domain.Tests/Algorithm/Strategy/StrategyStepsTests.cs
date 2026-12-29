@@ -133,7 +133,7 @@ public sealed class StrategyStepsTests
     public void Should_SellHolding_When_ItIsOutsideUniverse()
     {
         // Arrange
-        var book = new BacktestBook(_twoPositions, _date);
+        var book = new BacktestBook(_date);
         book.Buy(_date, "A", 0.5, 10);
         var emptyMarket = new MarketSnapshot(new OrderedDictionary<string, CompanyState>(StringComparer.Ordinal));
 
@@ -146,10 +146,10 @@ public sealed class StrategyStepsTests
     }
 
     [Fact]
-    public void Should_PayCostOnBothBuyAndSell()
+    public void Should_PayCostOnBothSides_When_PositionIsBoughtAndSold()
     {
         // Arrange
-        var book = new BacktestBook(_twoPositions, _date);
+        var book = new BacktestBook(_date);
 
         // Act
         book.Buy(_date, "A", 0.5, 10);
@@ -166,7 +166,7 @@ public sealed class StrategyStepsTests
     public void Should_TrimAboveUpperBandAndTopUpBelowLowerBand_When_Rebalancing()
     {
         // Arrange
-        var book = new BacktestBook(_twoPositions, _date);
+        var book = new BacktestBook(_date);
         book.Buy(_date, "A", 0.5, 10);
         book.Buy(_date, "B", 0.5, 10);
         var pricing = Pricing(("A", 20), ("B", 10));
@@ -185,7 +185,7 @@ public sealed class StrategyStepsTests
     public void Should_LeavePositionsAlone_When_TheyAreInsideBand()
     {
         // Arrange
-        var book = new BacktestBook(_twoPositions, _date);
+        var book = new BacktestBook(_date);
         book.Buy(_date, "A", 0.5, 10);
         book.Buy(_date, "B", 0.5, 10);
         var holdingsBefore = (book.Units("A"), book.Units("B"), book.Cash);
@@ -202,7 +202,7 @@ public sealed class StrategyStepsTests
     public void Should_StopEntries_When_CashFallsBelowHalfPosition()
     {
         // Arrange
-        var book = new BacktestBook(_twoPositions, _date);
+        var book = new BacktestBook(_date);
         var pricing = Pricing(("A", 10), ("B", 10), ("C", 10));
 
         // Act

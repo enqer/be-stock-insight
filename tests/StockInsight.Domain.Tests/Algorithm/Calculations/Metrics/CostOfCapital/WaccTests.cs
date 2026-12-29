@@ -32,7 +32,7 @@ public sealed class WaccTests
     }
 
     [Fact]
-    public void Should_ReproduceWaccFromComponents()
+    public void Should_ReproduceWaccFromComponents_When_CompanyHasDebtAndEquity()
     {
         // Arrange
         var sheet = TestQuarters.With(
@@ -48,9 +48,11 @@ public sealed class WaccTests
         var components = result.Components;
 
         // Assert
-        result.Rate.ShouldBe((1 - components.DebtWeight) * components.CostOfEquity + components.DebtWeight * components.CostOfDebt * (1 - 0.19), 1e-15);
+        var costOfEquity = 0.02 + 0.055 * 0.8 * (1 + 0.81 * 0.25);
+        components.DebtWeight.ShouldBe(0.2, 1e-12);
         components.CostOfDebt.ShouldBe(0.08, 1e-12);
-        components.CostOfEquity.ShouldBe(0.02 + 0.055 * 0.8 * (1 + 0.81 * 0.25), 1e-12);
+        components.CostOfEquity.ShouldBe(costOfEquity, 1e-12);
+        result.Rate.ShouldBe(0.8 * costOfEquity + 0.2 * 0.08 * (1 - 0.19), 1e-12);
     }
 
     [Fact]

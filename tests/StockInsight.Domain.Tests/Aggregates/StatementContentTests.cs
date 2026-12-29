@@ -6,7 +6,7 @@ namespace StockInsight.Domain.Tests.Aggregates;
 public sealed class StatementContentTests
 {
     [Fact]
-    public void Should_IncludeEveryStandardFieldInComparison()
+    public void Should_IncludeEveryStandardFieldInComparison_When_AnyFieldIsCorrected()
     {
         // Arrange
         var fields = TestStatements.ValueFields<StandardStatement>();
@@ -28,7 +28,7 @@ public sealed class StatementContentTests
     }
 
     [Fact]
-    public void Should_IncludeEveryBankFieldInComparison()
+    public void Should_IncludeEveryBankFieldInComparison_When_AnyFieldIsCorrected()
     {
         // Arrange
         var fields = TestStatements.ValueFields<BankStatement>();
@@ -50,7 +50,7 @@ public sealed class StatementContentTests
     }
 
     [Fact]
-    public void Should_TreatMissingAndZeroAsDifferentContent()
+    public void Should_TreatAsDifferentContent_When_ValueIsMissingInOneAndZeroInOther()
     {
         // Arrange
         var missing = TestStatements.Standard();
@@ -64,7 +64,7 @@ public sealed class StatementContentTests
     }
 
     [Fact]
-    public void Should_NotTreatFetchDateAsContent()
+    public void Should_TreatAsSameContent_When_OnlyFetchDateDiffers()
     {
         // Arrange
         var statement = TestStatements.Standard();
@@ -78,7 +78,7 @@ public sealed class StatementContentTests
     }
 
     [Fact]
-    public void Should_TreatPublicationDateAsContent()
+    public void Should_TreatAsDifferentContent_When_PublicationDateDiffers()
     {
         // Arrange
         var statement = TestStatements.Standard();
@@ -92,7 +92,7 @@ public sealed class StatementContentTests
     }
 
     [Fact]
-    public void Should_TreatKindAsContent()
+    public void Should_TreatAsDifferentContent_When_StatementKindDiffers()
     {
         // Arrange
         var statement = TestStatements.Standard();

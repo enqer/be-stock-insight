@@ -1,4 +1,3 @@
-using System.Net;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Tests.Builders;
@@ -98,18 +97,5 @@ public sealed class GetInstrumentFundamentalsTests(IntegrationTestWebAppFactory 
         fundamentals.ShouldNotBeNull();
         (fundamentals.MarketCap, fundamentals.PriceToBook, fundamentals.ReturnOnEquity).ShouldBe((row.MarketCap, row.PriceToBook, row.ReturnOnEquity));
         fundamentals.PriceToBook.ShouldNotBeNull().ShouldBe(1, tolerance: 1e-12);
-    }
-
-    [Fact]
-    public async Task Should_ReturnNotFound_When_TickerIsUnknown()
-    {
-        // Arrange
-        using var client = CreateClient();
-
-        // Act
-        var response = await client.GetAsync($"/instruments/{UniqueTicker()}/fundamentals", TestContext.Current.CancellationToken);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

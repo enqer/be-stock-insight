@@ -28,7 +28,7 @@ public static partial class GetCurrentUser
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
-            return new Response(user.Id, user.UserName, user.Email);
+            return new Response(user.UserName, user.Email);
         }
 
         private static string RequiredClaim(ClaimsPrincipal principal, string type) =>

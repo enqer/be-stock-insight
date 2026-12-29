@@ -45,12 +45,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     private static void ReferenceUsersFromAuditColumns(ModelBuilder modelBuilder)
     {
         var auditableRoots = modelBuilder.Model.GetEntityTypes()
-            .Where(x => x.BaseType is null && x.ClrType.IsAssignableTo(typeof(AuditableEntity)))
+            .Where(x => x.BaseType is null && x.ClrType.IsAssignableTo(typeof(IAuditableEntity)))
             .Select(x => x.ClrType)
             .ToList();
         foreach (var auditable in auditableRoots)
         {
-            foreach (var column in new[] { nameof(AuditableEntity.CreatedById), nameof(AuditableEntity.UpdatedById), nameof(AuditableEntity.DeletedById) })
+            foreach (var column in new[] { nameof(IAuditableEntity.CreatedById), nameof(IAuditableEntity.UpdatedById), nameof(IAuditableEntity.DeletedById) })
             {
                 modelBuilder.Entity(auditable).HasOne(typeof(User)).WithMany().HasForeignKey(column).OnDelete(DeleteBehavior.Restrict);
             }

@@ -1,5 +1,6 @@
 using StockInsight.Domain.Aggregates.Common;
 using StockInsight.Domain.Aggregates.Portfolios.Enums;
+using StockInsight.Domain.Aggregates.Portfolios.Models;
 
 namespace StockInsight.Domain.Aggregates.Portfolios;
 
@@ -14,6 +15,8 @@ public sealed class Transaction : AuditableEntity
 
     public Guid Id { get; private init; }
     public Guid PortfolioId { get; private init; }
+    public int Sequence { get; private init; }
+    public Guid? RequestId { get; private init; }
     public DateOnly Date { get; private init; }
     public TransactionKind Kind { get; private init; }
     public Guid? InstrumentId { get; private init; }
@@ -24,7 +27,15 @@ public sealed class Transaction : AuditableEntity
     public int? SplitOldShares { get; private init; }
     public int? SplitNewShares { get; private init; }
 
-    public decimal CashChange => Kind switch
+    internal decimal NetDeposit => Kind switch
+    {
+        TransactionKind.Deposit => Amount,
+        TransactionKind.Withdrawal => -Amount,
+        TransactionKind.Buy or TransactionKind.Sell or TransactionKind.Dividend or TransactionKind.Split => 0,
+        _ => throw new InvalidOperationException($"unknown transaction kind {Kind}"),
+    };
+
+    internal decimal CashChange => Kind switch
     {
         TransactionKind.Deposit => Amount,
         TransactionKind.Withdrawal => -Amount,
@@ -35,7 +46,7 @@ public sealed class Transaction : AuditableEntity
         _ => throw new InvalidOperationException($"unknown transaction kind {Kind}"),
     };
 
-    public decimal QuantityAfter(decimal held) => Kind switch
+    internal decimal QuantityAfter(decimal held) => Kind switch
     {
         TransactionKind.Buy => held + Quantity!.Value,
         TransactionKind.Sell => held - Quantity!.Value,
@@ -51,7 +62,7 @@ public sealed class Transaction : AuditableEntity
         return quantity > 0 && AmountOf(quantity, price) > 0 ? quantity : null;
     }
 
-    internal static Transaction CashFlow(Guid portfolioId, DateOnly date, TransactionKind kind, decimal amount)
+    internal static Transaction CashFlow(LedgerPosition position, DateOnly date, TransactionKind kind, decimal amount)
     {
         EnsurePositive(amount, nameof(amount));
         EnsureAtMostDecimals(amount, MoneyDecimals, nameof(amount));
@@ -59,7 +70,9 @@ public sealed class Transaction : AuditableEntity
         return new Transaction
         {
             Id = Guid.CreateVersion7(),
-            PortfolioId = portfolioId,
+            PortfolioId = position.PortfolioId,
+            Sequence = position.Sequence,
+            RequestId = position.RequestId,
             Date = date,
             Kind = kind,
             Amount = amount,
@@ -67,7 +80,7 @@ public sealed class Transaction : AuditableEntity
     }
 
     internal static Transaction Trade(
-        Guid portfolioId, DateOnly date, TransactionKind kind, Guid instrumentId, decimal quantity, decimal price, decimal fee)
+        LedgerPosition position, DateOnly date, TransactionKind kind, Guid instrumentId, decimal quantity, decimal price, decimal fee)
     {
         EnsurePositive(quantity, nameof(quantity));
         EnsureAtMostDecimals(quantity, QuantityDecimals, nameof(quantity));
@@ -81,7 +94,9 @@ public sealed class Transaction : AuditableEntity
         return new Transaction
         {
             Id = Guid.CreateVersion7(),
-            PortfolioId = portfolioId,
+            PortfolioId = position.PortfolioId,
+            Sequence = position.Sequence,
+            RequestId = position.RequestId,
             Date = date,
             Kind = kind,
             InstrumentId = instrumentId,
@@ -92,7 +107,7 @@ public sealed class Transaction : AuditableEntity
         };
     }
 
-    internal static Transaction Dividend(Guid portfolioId, DateOnly date, Guid instrumentId, decimal amount)
+    internal static Transaction Dividend(LedgerPosition position, DateOnly date, Guid instrumentId, decimal amount)
     {
         EnsurePositive(amount, nameof(amount));
         EnsureAtMostDecimals(amount, MoneyDecimals, nameof(amount));
@@ -100,7 +115,9 @@ public sealed class Transaction : AuditableEntity
         return new Transaction
         {
             Id = Guid.CreateVersion7(),
-            PortfolioId = portfolioId,
+            PortfolioId = position.PortfolioId,
+            Sequence = position.Sequence,
+            RequestId = position.RequestId,
             Date = date,
             Kind = TransactionKind.Dividend,
             InstrumentId = instrumentId,
@@ -108,7 +125,7 @@ public sealed class Transaction : AuditableEntity
         };
     }
 
-    internal static Transaction Split(Guid portfolioId, DateOnly date, Guid instrumentId, int oldShares, int newShares)
+    internal static Transaction Split(LedgerPosition position, DateOnly date, Guid instrumentId, int oldShares, int newShares)
     {
         EnsurePositive(oldShares, nameof(oldShares));
         EnsurePositive(newShares, nameof(newShares));
@@ -120,7 +137,9 @@ public sealed class Transaction : AuditableEntity
         return new Transaction
         {
             Id = Guid.CreateVersion7(),
-            PortfolioId = portfolioId,
+            PortfolioId = position.PortfolioId,
+            Sequence = position.Sequence,
+            RequestId = position.RequestId,
             Date = date,
             Kind = TransactionKind.Split,
             InstrumentId = instrumentId,

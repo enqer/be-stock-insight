@@ -23,7 +23,7 @@ public static partial class GetMacroIndicators
         if (values.Count == 0)
         {
             return new Response(
-                indicator.Id, indicator.Country, indicator.Code, indicator.Name, indicator.Kind, indicator.Unit,
+                indicator.Id, indicator.Code, indicator.Name, indicator.Kind, indicator.Unit,
                 Period: null, Value: null, PreviousValue: null, RecentValues: []);
         }
 
@@ -32,7 +32,7 @@ public static partial class GetMacroIndicators
         var sameMonthLastYear = new DateOnly(latest.Period.Year - 1, latest.Period.Month, 1);
         var lastYearValues = values.Where(x => x.Period >= sameMonthLastYear).Select(x => x.Value).ToList();
         return new Response(
-            indicator.Id, indicator.Country, indicator.Code, indicator.Name, indicator.Kind, indicator.Unit,
+            indicator.Id, indicator.Code, indicator.Name, indicator.Kind, indicator.Unit,
             latest.Period, latest.Value, previousValue, lastYearValues);
     }
 }

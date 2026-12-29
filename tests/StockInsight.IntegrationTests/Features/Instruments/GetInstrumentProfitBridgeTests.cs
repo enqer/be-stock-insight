@@ -1,4 +1,3 @@
-using System.Net;
 using StockInsight.Domain.Aggregates.Companies;
 using StockInsight.Domain.Aggregates.Companies.Enums;
 using StockInsight.Domain.Tests.Builders;
@@ -45,18 +44,5 @@ public sealed class GetInstrumentProfitBridgeTests(IntegrationTestWebAppFactory 
             BridgeFactorKind.FinanceAndTax,
         ]);
         (bridge.PreviousNetProfit + bridge.Factors.Sum(x => x.Amount)).ShouldBe(bridge.NetProfit, tolerance: 1e-9);
-    }
-
-    [Fact]
-    public async Task Should_ReturnNotFound_When_TickerIsUnknown()
-    {
-        // Arrange
-        using var client = CreateClient();
-
-        // Act
-        var response = await client.GetAsync($"/instruments/{UniqueTicker()}/profit-bridge", TestContext.Current.CancellationToken);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

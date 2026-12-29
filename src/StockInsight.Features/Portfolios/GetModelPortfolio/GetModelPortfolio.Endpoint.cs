@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using StockInsight.Features.Common.Endpoints;
 
 namespace StockInsight.Features.Portfolios.GetModelPortfolio;
@@ -7,10 +8,6 @@ public static partial class GetModelPortfolio
     public sealed record Response(
         DateOnly NextDecisionDate,
         bool NextDecisionPending,
-        int TargetPositions,
-        double RebalanceLowerBand,
-        double RebalanceUpperBand,
-        double BacktestCostBasisPoints,
         decimal StartingCapital,
         DateOnly? StartDecisionDate,
         Summary? Summary,
@@ -19,22 +16,18 @@ public static partial class GetModelPortfolio
 
     public sealed record Summary(
         DateOnly StartedOn,
-        decimal StartingCapital,
+        decimal NetDeposits,
         decimal Cash,
         decimal? Value,
         double? Return,
         double? BenchmarkReturn,
-        DateOnly? LastDecisionDate,
-        DateOnly? LastExecutedOn);
+        DateOnly? LastDecisionDate);
 
     public sealed record Position(
         string Ticker,
         string Name,
-        decimal Quantity,
         DateOnly HeldSince,
         decimal Cost,
-        DateOnly? PriceDate,
-        decimal? Close,
         decimal? Value,
         decimal? Profit,
         double? Weight);
@@ -48,7 +41,7 @@ public static partial class GetModelPortfolio
                 .WithName(nameof(GetModelPortfolio))
                 .WithTags(nameof(Portfolios));
 
-        private static async Task<Response> Invoke(Handler handler, CancellationToken cancellationToken) =>
-            await handler.HandleAsync(cancellationToken);
+        private static async Task<Ok<Response>> Invoke(Handler handler, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await handler.HandleAsync(cancellationToken));
     }
 }

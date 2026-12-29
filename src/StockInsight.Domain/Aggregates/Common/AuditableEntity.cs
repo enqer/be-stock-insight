@@ -1,11 +1,11 @@
 ﻿namespace StockInsight.Domain.Aggregates.Common;
 
-public class AuditableEntity
+public abstract class AuditableEntity : IAuditableEntity
 {
-    public Guid CreatedById { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-    public Guid UpdatedById { get; set; }
-    public DateTimeOffset UpdatedAt { get; set; }
-    public Guid? DeletedById { get; set; }
-    public DateTimeOffset? DeletedAt { get; set; }
+    public Guid CreatedById { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public Guid UpdatedById { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public Guid? DeletedById { get; private set; }
+    public DateTimeOffset? DeletedAt { get; private set; }
 }

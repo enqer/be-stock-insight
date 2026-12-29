@@ -46,10 +46,10 @@ public static partial class AddCashFlow
             switch (request.Direction)
             {
                 case Direction.Deposit:
-                    portfolio.Deposit(request.Date, request.Amount);
+                    portfolio.Deposit(request.Date, request.Amount, request.RequestId);
                     break;
                 case Direction.Withdrawal:
-                    portfolio.Withdraw(request.Date, request.Amount);
+                    portfolio.Withdraw(request.Date, request.Amount, request.RequestId);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(request), request.Direction, "unknown cash flow direction");

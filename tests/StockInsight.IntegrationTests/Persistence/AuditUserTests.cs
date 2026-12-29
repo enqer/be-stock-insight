@@ -41,14 +41,35 @@ public sealed class AuditUserTests(IntegrationTestWebAppFactory factory) : BaseI
     }
 
     [Fact]
+    public async Task Should_ReadButRefuseToSave_When_RequestIsNotAuthenticated()
+    {
+        // Arrange
+        var owner = User.Create(Guid.NewGuid(), "właściciel", null, DateTimeOffset.UtcNow);
+        await SeedAsync(dbContext => dbContext.Users.Add(owner));
+        await using var scope = _factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        // Act
+        var ownerIsVisible = await dbContext.Users.AnyAsync(x => x.Id == owner.Id, TestContext.Current.CancellationToken);
+        dbContext.Portfolios.Add(Portfolio.Create("Bez logowania", owner.Id));
+        var save = () => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        ownerIsVisible.ShouldBeTrue();
+        await Should.ThrowAsync<InvalidOperationException>(save);
+    }
+
+    [Fact]
     public async Task Should_RejectAuditUser_When_UserIsNotInDatabase()
     {
         // Arrange
         var owner = User.Create(Guid.NewGuid(), "właściciel", null, DateTimeOffset.UtcNow);
         await SeedAsync(dbContext => dbContext.Users.Add(owner));
+        var unknownUserId = Guid.NewGuid();
         await using var dbContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(_factory.ConnectionString)
-            .AddInterceptors(new AuditableInterceptor(TimeProvider.System, Guid.NewGuid()))
+            .AddInterceptors(new AuditableInterceptor(TimeProvider.System, () => unknownUserId))
             .Options);
         dbContext.Portfolios.Add(Portfolio.Create("Bez użytkownika w audycie", owner.Id));
 

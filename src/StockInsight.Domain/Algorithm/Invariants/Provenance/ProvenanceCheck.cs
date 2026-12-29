@@ -10,7 +10,7 @@ internal static class ProvenanceCheck
         IReadOnlyList<AcceptedCompany> universe, string name, Func<DecisionPoint, TSource> source)
         where TSource : struct, Enum
     {
-        var tally = new IdentityCheck.Tally(name);
+        var tally = new IdentityTally(name);
         foreach (var (ticker, point) in IdentityCheck.Observations(universe))
         {
             var recorded = source(point);

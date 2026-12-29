@@ -9,7 +9,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Backtest;
 public sealed class BenchmarkTests
 {
     [Fact]
-    public void Should_RecordEqualWeightedMeanReturnAtStartOfEachPeriodAndSkipCompaniesWithoutPrices()
+    public void Should_RecordEqualWeightedMeanReturnAtStartOfEachPeriod_When_OneCompanyHasNoPrices()
     {
         // Arrange
         var companyWithoutPrices = Company("C");

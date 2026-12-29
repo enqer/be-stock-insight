@@ -10,6 +10,7 @@ internal sealed class PortfolioConfiguration : IEntityTypeConfiguration<Portfoli
     public void Configure(EntityTypeBuilder<Portfolio> builder)
     {
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
 
         builder.Property(x => x.Name).HasMaxLength(Portfolio.MaxNameLength);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);

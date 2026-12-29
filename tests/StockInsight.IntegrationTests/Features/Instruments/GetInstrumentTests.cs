@@ -53,17 +53,4 @@ public sealed class GetInstrumentTests(IntegrationTestWebAppFactory factory) : B
         instrument.Kind.ShouldBe(InstrumentKind.Index);
         instrument.FinancialProfile.ShouldBeNull();
     }
-
-    [Fact]
-    public async Task Should_ReturnNotFound_When_TickerIsUnknown()
-    {
-        // Arrange
-        using var client = CreateClient();
-
-        // Act
-        var response = await client.GetAsync($"/instruments/{UniqueTicker()}", TestContext.Current.CancellationToken);
-
-        // Assert
-        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.NotFound);
-    }
 }

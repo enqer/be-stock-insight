@@ -70,14 +70,16 @@ public static partial class AddCorporateAction
                     portfolio.ReceiveDividend(
                         request.Date,
                         stockId,
-                        request.Amount ?? throw new ArgumentException("a dividend needs an amount", nameof(request)));
+                        request.Amount ?? throw new ArgumentException("a dividend needs an amount", nameof(request)),
+                        request.RequestId);
                     break;
                 case Kind.Split:
                     portfolio.SplitShares(
                         request.Date,
                         stockId,
                         request.OldShares ?? throw new ArgumentException("a split needs the number of old shares", nameof(request)),
-                        request.NewShares ?? throw new ArgumentException("a split needs the number of new shares", nameof(request)));
+                        request.NewShares ?? throw new ArgumentException("a split needs the number of new shares", nameof(request)),
+                        request.RequestId);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(request), request.Kind, "unknown corporate action");

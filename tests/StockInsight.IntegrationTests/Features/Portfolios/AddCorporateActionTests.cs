@@ -1,5 +1,6 @@
 using System.Net;
 using StockInsight.Domain.Aggregates.Companies.Enums;
+using StockInsight.Domain.Aggregates.Instruments.Enums;
 using StockInsight.Domain.Aggregates.Portfolios.Enums;
 using StockInsight.Features.Portfolios.AddCorporateAction;
 using StockInsight.Features.Portfolios.GetPortfolio;
@@ -13,7 +14,7 @@ public sealed class AddCorporateActionTests(IntegrationTestWebAppFactory factory
     private static readonly DateOnly _tuesday = new(2026, 11, 3);
 
     [Fact]
-    public async Task Should_CountDividendAsProfitAndNotAsDeposit()
+    public async Task Should_CountAsProfitAndNotAsDeposit_When_DividendIsPosted()
     {
         // Arrange
         var owner = await SeedUserAsync();
@@ -143,6 +144,30 @@ public sealed class AddCorporateActionTests(IntegrationTestWebAppFactory factory
         var portfolio = (await client.GetFromJsonAsync<GetPortfolio.Response>(
             $"/portfolios/{portfolioId}", ApiJson, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         portfolio.Transactions.Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(InstrumentKind.Index)]
+    [InlineData(InstrumentKind.Currency)]
+    public async Task Should_RejectWithoutRecording_When_TickerIsNotAStock(InstrumentKind kind)
+    {
+        // Arrange
+        var owner = await SeedUserAsync();
+        var ticker = await SeedIndexOrCurrencyAsync(kind);
+        var portfolioId = await SeedPortfolioAsync(owner, x => x.Deposit(_monday, 1_000m));
+        using var client = CreateClient(owner);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/portfolios/{portfolioId}/corporate-actions",
+            new AddCorporateAction.Request(AddCorporateAction.Kind.Dividend, _tuesday, ticker, 30m, OldShares: null, NewShares: null),
+            ApiJson,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var portfolio = await client.GetFromJsonAsync<GetPortfolio.Response>($"/portfolios/{portfolioId}", ApiJson, TestContext.Current.CancellationToken);
+        portfolio.ShouldNotBeNull().Transactions.ShouldHaveSingleItem();
     }
 
     [Fact]

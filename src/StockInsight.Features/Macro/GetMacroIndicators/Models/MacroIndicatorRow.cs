@@ -7,7 +7,6 @@ public sealed class MacroIndicatorRow
     public const string Sql = """
         SELECT
             indicator.id,
-            indicator.country,
             indicator.code,
             indicator.name,
             indicator.kind,
@@ -26,7 +25,6 @@ public sealed class MacroIndicatorRow
         """;
 
     public Guid Id { get; init; }
-    public string Country { get; init; } = string.Empty;
     public string Code { get; init; } = string.Empty;
     public string? Name { get; init; }
     public MacroIndicatorKind? Kind { get; init; }

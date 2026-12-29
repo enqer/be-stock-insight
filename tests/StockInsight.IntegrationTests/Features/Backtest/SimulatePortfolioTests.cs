@@ -12,6 +12,7 @@ using StockInsight.IntegrationTests.Infrastructure;
 
 namespace StockInsight.IntegrationTests.Features.Backtest;
 
+[Collection(nameof(ModelPortfolioCollection))]
 public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
     private static readonly DateOnly _fetchedAt = new(2025, 9, 1);
@@ -20,9 +21,9 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
     public async Task Should_ReturnThesisRangeCurvesAndLatestRiskFreeRate_When_NoCompanyQualifies()
     {
         // Arrange
-        var decisionDates = BacktestCalendar.Between(BacktestCalendar.EarliestStart, BacktestCalendar.ProductionEnd);
+        var decisionDates = BacktestCalendar.Monthly(BacktestCalendar.EarliestStart, BacktestCalendar.ProductionEnd);
         var firstRateDecision = decisionDates[0];
-        var latestRateDecision = BacktestCalendar.UpTo(MarketTime.Today(TimeProvider.System))[^1];
+        var latestRateDecision = BacktestCalendar.QuarterlyUpTo(MarketTime.Today(TimeProvider.System))[^1];
         var (betaIndexId, riskFreeRateId) = await EnsureBetaIndexAndRiskFreeRateAsync();
         await SeedAsync(dbContext =>
         {
@@ -39,8 +40,7 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
 
         // Assert
         backtest.ShouldNotBeNull();
-        backtest.BenchmarkCurve.Select(x => x.Date).ShouldBe(decisionDates);
-        backtest.PortfolioCurve.Count.ShouldBe(decisionDates.Count + 1);
+        backtest.Curve.Select(x => x.Date).ShouldBe(decisionDates);
         backtest.Trades.ShouldBeEmpty();
         backtest.RiskFreeRate.ShouldBe(new SimulatePortfolio.LatestRiskFreeRate(
             RiskFreeRateIndicator.TenYearBondYieldCode, "Rentowność obligacji skarbowych 10-letnich", latestRateDecision, 3.75));
@@ -67,7 +67,7 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
 
         // Assert
         backtest.ShouldNotBeNull();
-        backtest.BenchmarkCurve.Select(x => x.Date).ShouldBe(
+        backtest.Curve.Select(x => x.Date).ShouldBe(
         [
             start, new DateOnly(2019, 4, 4), new DateOnly(2019, 5, 4), new DateOnly(2019, 6, 4), new DateOnly(2019, 7, 4),
             new DateOnly(2019, 8, 4), new DateOnly(2019, 9, 4), new DateOnly(2019, 10, 4), new DateOnly(2019, 11, 4),
@@ -95,7 +95,7 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
     }
 
     [Fact]
-    public async Task Should_LoadUniverseAgain_When_DataChangesBetweenRequests()
+    public async Task Should_LoadUniverseAgain_When_StatementsArriveBetweenRequests()
     {
         // Arrange
         var marketDay = new DateOnly(2010, 1, 7);
@@ -105,18 +105,20 @@ public sealed class SimulatePortfolioTests(IntegrationTestWebAppFactory factory)
             dbContext.DailyPrices.Add(DailyPrice.Create(betaIndexId, marketDay, 1000, volume: null));
             dbContext.MacroIndicatorValues.Add(MacroIndicatorValue.Create(riskFreeRateId, marketDay, marketDay, 5.0));
         });
+        var ticker = await SeedStockAsync(FinancialProfile.Standard, _ => []);
         using var client = CreateClient();
-        var before = await client.GetFromJsonAsync<SimulatePortfolio.Response>("/backtest", ApiJson, TestContext.Current.CancellationToken);
+        const string rangeAfterTheNewCompanyPublishes = "/backtest?from=2019-03-04&to=2019-11-14";
+        var before = await client.GetFromJsonAsync<SimulatePortfolio.Response>(rangeAfterTheNewCompanyPublishes, ApiJson, TestContext.Current.CancellationToken);
         var publicationDates = Enumerable.Range(0, 12).Select(i => new DateOnly(2016, 3, 31).AddMonths(3 * i).AddDays(45)).ToList();
-        await SeedStockAsync(
-            FinancialProfile.Standard,
+        await AddStatementsAsync(
+            ticker,
             companyId => publicationDates.Select(x => (Statement)TestStatements.Create<StandardStatement>(
                 new() { ["Shares"] = 1_000_000 }, companyId, x.AddDays(-45), _fetchedAt, x)));
 
         // Act
-        var after = await client.GetFromJsonAsync<SimulatePortfolio.Response>("/backtest", ApiJson, TestContext.Current.CancellationToken);
+        var after = await client.GetFromJsonAsync<SimulatePortfolio.Response>(rangeAfterTheNewCompanyPublishes, ApiJson, TestContext.Current.CancellationToken);
 
         // Assert
-        after.ShouldNotBeNull().BenchmarkCurve[0].PositionCount.ShouldBe(before.ShouldNotBeNull().BenchmarkCurve[0].PositionCount + 1);
+        after.ShouldNotBeNull().Start.Verdicts.Sum(x => x.Count).ShouldBe(before.ShouldNotBeNull().Start.Verdicts.Sum(x => x.Count) + 1);
     }
 }

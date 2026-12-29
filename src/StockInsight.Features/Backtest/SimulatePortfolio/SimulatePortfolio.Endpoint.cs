@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using StockInsight.Domain.Algorithm.Backtest.Enums;
 using StockInsight.Domain.Algorithm.Backtest.Models;
 using StockInsight.Domain.Algorithm.Backtest.Performance;
-using StockInsight.Domain.Algorithm.Backtest.Performance.Models;
 using StockInsight.Domain.Algorithm.Decisions.Gate.Enums;
 using StockInsight.Domain.Algorithm.Strategy.Ranking.Models;
 using StockInsight.Features.Common.Endpoints;
@@ -13,9 +13,8 @@ public static partial class SimulatePortfolio
     public sealed record Response(
         PerformanceStatistics PortfolioStatistics,
         PerformanceStatistics BenchmarkStatistics,
-        IReadOnlyList<CurvePoint> PortfolioCurve,
-        IReadOnlyList<CurvePoint> BenchmarkCurve,
-        IReadOnlyList<Trade> Trades,
+        IReadOnlyList<ValuePoint> Curve,
+        IReadOnlyList<TradeEntry> Trades,
         int Buys,
         int Sells,
         int Reentries,
@@ -25,8 +24,25 @@ public static partial class SimulatePortfolio
         DateOnly To,
         DateOnly EarliestFrom,
         DateOnly DefaultTo,
-        int TargetPositions,
-        StartDecision Start);
+        StartEntry Start);
+
+    public sealed record ValuePoint(DateOnly Date, double Portfolio, double Benchmark, int PositionCount);
+
+    public sealed record TradeEntry(DateOnly Date, TradeSide Side, string Ticker, string Name, double Price);
+
+    public sealed record StartEntry(
+        DateOnly Date,
+        IReadOnlyList<ReasonCount> Verdicts,
+        IReadOnlyList<RankingEntry> Ranking,
+        IReadOnlyList<TradeEntry> Purchases);
+
+    public sealed record RankingEntry(
+        string Ticker,
+        string Name,
+        double Score,
+        double HeadroomPercentile,
+        double RoiicPercentile,
+        double CashConversionPercentile);
 
     public sealed record StartDecision(
         DateOnly Date,

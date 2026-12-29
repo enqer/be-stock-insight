@@ -18,10 +18,10 @@ public sealed class MacroIndicatorsSeed(
     {
         foreach (var country in options.Value.Countries)
         {
-            var monthlyFileSuffix = $"{country.ToLowerInvariant()}.m.txt";
+            var fileSuffix = $"{country.ToLowerInvariant()}.m.txt";
             var countryDirectory = Path.Combine(environment.ContentRootPath, options.Value.Directory, country.ToLowerInvariant());
-            var series = Directory.EnumerateFiles(countryDirectory, $"*{monthlyFileSuffix}")
-                .ToDictionary(x => IndicatorCodeOf(x, monthlyFileSuffix), ReadSeries);
+            var series = Directory.EnumerateFiles(countryDirectory, $"*{fileSuffix}")
+                .ToDictionary(x => IndicatorCodeOf(x, fileSuffix), ReadSeries);
 
             var added = await import.ImportAsync(country, series, cancellationToken);
             logger.LogInformation("Macro indicators {Country}: {Series} series, {Added} new values", country, series.Count, added);

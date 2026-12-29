@@ -7,7 +7,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Calculations.Inputs.Statements;
 public sealed class QuarterTests
 {
     [Fact]
-    public void Should_TakeEveryFieldFromStatementPropertyOfSameName()
+    public void Should_TakeEveryFieldFromStatementPropertyOfSameName_When_QuarterIsBuiltFromStatement()
     {
         // Arrange
         var values = TestStatements.ValueFields<StandardStatement>().Select((x, i) => (Field: x, Value: (double?)(i + 1))).ToDictionary(x => x.Field, x => x.Value);
@@ -29,7 +29,7 @@ public sealed class QuarterTests
     [Theory]
     [InlineData(2026, 3, 31, "Q1 2026")]
     [InlineData(2024, 12, 31, "Q4 2024")]
-    public void Should_LabelQuarterInSourceNotationOfQuarterEnd(int year, int month, int day, string label)
+    public void Should_LabelQuarterInSourceNotation_When_PeriodIsQuarterEnd(int year, int month, int day, string label)
     {
         // Arrange
         var quarter = new Quarter { Period = new DateOnly(year, month, day) };

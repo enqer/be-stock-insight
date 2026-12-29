@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using StockInsight.Domain.Aggregates.Instruments.Enums;
-using StockInsight.Domain.Aggregates.Portfolios;
-using StockInsight.Domain.Aggregates.Portfolios.Enums;
 using StockInsight.Domain.Aggregates.Users;
 using StockInsight.Domain.Algorithm.Calculations.Inputs.Market;
 using StockInsight.Domain.Algorithm.Strategy;
-using StockInsight.Domain.Algorithm.Strategy.Models;
 using StockInsight.Features.Common.Handlers;
+using StockInsight.Features.Portfolios.Common;
 using StockInsight.Features.Portfolios.Common.Sessions;
 using StockInsight.Features.Portfolios.GetModelPortfolio.Models;
 using StockInsight.Infrastructure.Persistence;
@@ -21,7 +19,6 @@ public static partial class GetModelPortfolio
         public async Task<Response> HandleAsync(CancellationToken cancellationToken)
         {
             var today = MarketTime.Today(time);
-            var rules = StrategyRules.Production;
             var portfolio = await dbContext.Portfolios
                 .AsNoTracking()
                 .Include(x => x.Transactions)
@@ -33,11 +30,7 @@ public static partial class GetModelPortfolio
                 return new Response(
                     startDecisionDate ?? today,
                     NextDecisionPending: startDecisionDate is not null,
-                    rules.TargetPositions,
-                    rules.RebalanceLowerBand,
-                    rules.RebalanceUpperBand,
-                    rules.CostBasisPoints,
-                    RunSystemPortfolio.RunSystemPortfolio.StartingCapital,
+                    SystemPortfolio.StartingCapital,
                     startDecisionDate,
                     Summary: null,
                     Positions: [],
@@ -59,62 +52,40 @@ public static partial class GetModelPortfolio
 
             var curve = ModelPortfolioHistory.Curve(
                 portfolio, closesByInstrument.Where(x => x.Key != benchmarkId).ToDictionary(x => x.Key, x => x.Value), benchmarkCloses);
-            var positions = PositionsOf(portfolio, instruments.ToDictionary(x => x.Id), closesByInstrument);
-            var cash = portfolio.Holdings().Cash;
-            decimal? value = positions.All(x => x.Value is not null) ? cash + positions.Sum(x => x.Value!.Value) : null;
-            var startingCapital = portfolio.Transactions.Sum(NetDepositOf);
+            var latestCloses = closesByInstrument
+                .Where(x => x.Value.Count > 0)
+                .ToDictionary(x => x.Key, x => (decimal)x.Value[^1].Close);
+            var valuation = portfolio.ValueAt(latestCloses);
+            var value = valuation.Value;
+            var netDeposits = valuation.NetDeposits;
+            var instrumentsById = instruments.ToDictionary(x => x.Id);
+            var openedOn = ModelPortfolioHistory.OpenedOn(portfolio);
             var nextDecisionDate = lastDecision is null ? today : DecisionCalendar.MonthlyAfter(lastDecision.FirstDecisionDate, lastDecision.DecisionDate);
 
             return new Response(
                 nextDecisionDate,
                 nextDecisionDate <= today,
-                rules.TargetPositions,
-                rules.RebalanceLowerBand,
-                rules.RebalanceUpperBand,
-                rules.CostBasisPoints,
-                RunSystemPortfolio.RunSystemPortfolio.StartingCapital,
+                SystemPortfolio.StartingCapital,
                 StartDecisionDate: null,
                 new Summary(
                     startedOn,
-                    startingCapital,
-                    cash,
+                    netDeposits,
+                    valuation.Cash,
                     value,
-                    value is { } total && startingCapital > 0 ? (double)(total / startingCapital) - 1 : null,
+                    value is { } total && netDeposits > 0 ? (double)(total / netDeposits) - 1 : null,
                     curve is [var first, .., var last] ? last.Benchmark / first.Benchmark - 1 : null,
-                    lastDecision?.DecisionDate,
-                    lastDecision?.ExecutedOn),
-                [.. positions.Select(x => x with { Weight = value is { } total && x.Value is { } positionValue ? (double)(positionValue / total) : null })],
+                    lastDecision?.DecisionDate),
+                [
+                    .. valuation.Positions.Select(x => new Position(
+                        instrumentsById[x.InstrumentId].Ticker,
+                        instrumentsById[x.InstrumentId].Name,
+                        openedOn[x.InstrumentId],
+                        x.Cost,
+                        x.Value,
+                        x.Profit,
+                        value is { } total && x.Value is { } positionValue ? (double)(positionValue / total) : null)),
+                ],
                 curve);
         }
-
-        private static List<Position> PositionsOf(
-            Portfolio portfolio,
-            IReadOnlyDictionary<Guid, InstrumentRow> instruments,
-            IReadOnlyDictionary<Guid, IReadOnlyList<(DateOnly Date, double Close)>> closesByInstrument)
-        {
-            var costBasis = portfolio.CostBasis();
-            var openedOn = ModelPortfolioHistory.OpenedOn(portfolio);
-            return
-            [
-                .. portfolio.Holdings().Positions.Select(x =>
-                {
-                    var latest = closesByInstrument.GetValueOrDefault(x.Key) is [.., var last] ? last : ((DateOnly Date, double Close)?)null;
-                    decimal? close = latest is { } known ? (decimal)known.Close : null;
-                    decimal? value = close is { } knownClose
-                        ? Math.Round(x.Value * knownClose, Transaction.MoneyDecimals, MidpointRounding.AwayFromZero)
-                        : null;
-                    var cost = Math.Round(costBasis[x.Key], Transaction.MoneyDecimals, MidpointRounding.AwayFromZero);
-                    var instrument = instruments[x.Key];
-                    return new Position(instrument.Ticker, instrument.Name, x.Value, openedOn[x.Key], cost, latest?.Date, close, value, value - cost, Weight: null);
-                }),
-            ];
-        }
-
-        private static decimal NetDepositOf(Transaction transaction) => transaction.Kind switch
-        {
-            TransactionKind.Deposit => transaction.Amount,
-            TransactionKind.Withdrawal => -transaction.Amount,
-            _ => 0m,
-        };
     }
 }

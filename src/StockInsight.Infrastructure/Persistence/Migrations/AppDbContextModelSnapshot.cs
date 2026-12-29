@@ -25,7 +25,6 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Companies.Company", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -337,7 +336,6 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Instruments.Instrument", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -387,7 +385,6 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Macro.MacroIndicator", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -453,7 +450,6 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Portfolios.Portfolio", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -568,6 +564,14 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("quantity");
 
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
                     b.Property<int?>("SplitNewShares")
                         .HasColumnType("integer")
                         .HasColumnName("split_new_shares");
@@ -596,11 +600,17 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                     b.HasIndex("InstrumentId")
                         .HasDatabaseName("ix_transactions_instrument_id");
 
-                    b.HasIndex("PortfolioId")
-                        .HasDatabaseName("ix_transactions_portfolio_id");
-
                     b.HasIndex("UpdatedById")
                         .HasDatabaseName("ix_transactions_updated_by_id");
+
+                    b.HasIndex("PortfolioId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_transactions_portfolio_id_request_id")
+                        .HasFilter("request_id IS NOT NULL");
+
+                    b.HasIndex("PortfolioId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_transactions_portfolio_id_sequence");
 
                     b.ToTable("transactions", null, t =>
                         {
@@ -615,7 +625,6 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StockInsight.Domain.Aggregates.Sectors.Sector", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1087,7 +1096,7 @@ namespace StockInsight.Infrastructure.Persistence.Migrations
                     b.HasOne("StockInsight.Domain.Aggregates.Portfolios.Portfolio", null)
                         .WithMany("Transactions")
                         .HasForeignKey("PortfolioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
                         .HasConstraintName("fk_transactions_portfolios_portfolio_id");
 

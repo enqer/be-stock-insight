@@ -8,7 +8,6 @@ namespace StockInsight.Features.Instruments.GetInstrument;
 public static partial class GetInstrument
 {
     public sealed record Response(
-        Guid Id,
         string Ticker,
         string Name,
         string? Isin,

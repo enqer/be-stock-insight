@@ -44,7 +44,7 @@ public sealed class HistoricalPricesSeed(
                 continue;
             }
 
-            await CopyPricesAsync(connection, ReadPriceFile(instrument.Id, path), cancellationToken);
+            await CopyPricesAsync(connection, ReadPriceFile(instrument, path), cancellationToken);
             imported++;
         }
 
@@ -61,13 +61,13 @@ public sealed class HistoricalPricesSeed(
         }
     }
 
-    internal static IEnumerable<DailyPrice> ReadPriceFile(Guid instrumentId, string path)
+    private static IEnumerable<DailyPrice> ReadPriceFile(Instrument instrument, string path)
     {
         using var reader = new StreamReader(path);
         using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
         foreach (var row in csv.GetRecords<StooqRowDto>())
         {
-            yield return DailyPrice.Create(instrumentId, row.Date, row.Close, row.Volume);
+            yield return DailyPrice.Create(instrument.Id, row.Date, row.Close, instrument.Kind == InstrumentKind.Index ? null : row.Volume);
         }
     }
 

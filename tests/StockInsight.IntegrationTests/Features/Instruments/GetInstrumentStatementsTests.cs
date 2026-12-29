@@ -37,7 +37,7 @@ public sealed class GetInstrumentStatementsTests(IntegrationTestWebAppFactory fa
     }
 
     [Fact]
-    public async Task Should_ReturnOneRowPerQuarterNewestFirst()
+    public async Task Should_ReturnOneRowPerQuarterNewestFirst_When_CompanyHasTwoQuarters()
     {
         // Arrange
         var ticker = await SeedStockAsync(
@@ -76,7 +76,7 @@ public sealed class GetInstrumentStatementsTests(IntegrationTestWebAppFactory fa
     }
 
     [Fact]
-    public async Task Should_ShowNewestVersionOfPeriodAndSkipReportsAnnouncedAfterFetch()
+    public async Task Should_ShowNewestVersionOfPeriodAndSkipReportsAnnouncedAfterFetch_When_PeriodWasCorrected()
     {
         // Arrange
         const double correctedRevenue = 2;

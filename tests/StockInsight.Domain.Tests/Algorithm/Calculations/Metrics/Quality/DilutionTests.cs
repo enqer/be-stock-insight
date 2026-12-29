@@ -6,7 +6,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Calculations.Metrics.Quality;
 public sealed class DilutionTests
 {
     [Fact]
-    public void Should_ComputeYearOverYearDilutionFromShareCount()
+    public void Should_ComputeYearOverYearDilutionFromShareCount_When_BothCountsAreOnUnifiedBase()
     {
         // Act
         var result = Dilution.YearOverYear(110, ShareBase.Unified, 100, ShareBase.Unified);

@@ -7,7 +7,7 @@ namespace StockInsight.Domain.Tests.Algorithm.Decisions;
 public sealed class SeriesBuildTests
 {
     [Fact]
-    public void Should_MeasureDilutionByPositionInTheDecisionSeriesNotByPeriodIndex()
+    public void Should_MeasureDilutionByPositionInTheDecisionSeriesNotByPeriodIndex_When_PublicationsAreOutOfPeriodOrder()
     {
         // Arrange
         var start = new DateOnly(2010, 5, 15);

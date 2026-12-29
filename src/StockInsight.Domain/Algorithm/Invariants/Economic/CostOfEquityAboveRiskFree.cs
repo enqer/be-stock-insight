@@ -11,7 +11,7 @@ public static class CostOfEquityAboveRiskFree
 
     public static IdentityResult Check(IReadOnlyList<AcceptedCompany> universe)
     {
-        var tally = new IdentityCheck.Tally(Name);
+        var tally = new IdentityTally(Name);
         foreach (var (ticker, point) in IdentityCheck.Observations(universe))
         {
             if (point.CostOfCapital.Wacc is not { } wacc)

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using StockInsight.Domain.Aggregates.DailyPrices;
-using StockInsight.Domain.Aggregates.Instruments;
-using StockInsight.Domain.ValueObjects;
+using StockInsight.Domain.Aggregates.Companies;
+using StockInsight.Domain.Aggregates.Companies.Enums;
+using StockInsight.Domain.Tests.Builders;
 using StockInsight.Infrastructure.Persistence;
 using StockInsight.IntegrationTests.Infrastructure;
 
@@ -19,23 +19,13 @@ public sealed class MigrationTriggersTests(IntegrationTestWebAppFactory factory)
         """;
 
     [Fact]
-    public async Task Should_MakeSourceTablesAppendOnly_When_ApiAppliedMigrationsAtStartup()
+    public async Task Should_CreateOnlyAppendOnlyTriggers_When_ApiAppliedMigrationsAtStartup()
     {
         // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var ticker = UniqueTicker();
-        var index = Instrument.Index(new Ticker(ticker), ticker);
-        await SeedAsync(dbContext =>
-        {
-            dbContext.Instruments.Add(index);
-            dbContext.DailyPrices.Add(DailyPrice.Create(index.Id, new DateOnly(2026, 1, 2), 100, volume: null));
-        });
         await using var dbContext = CreateDbContext();
 
         // Act
-        var triggers = await dbContext.Database.SqlQueryRaw<string>(ApplicationTriggers).ToListAsync(cancellationToken);
-        var updatePrice = () => InRolledBackTransactionAsync(dbContext, $"UPDATE daily_prices SET close = 101 WHERE instrument_id = {index.Id}");
-        var truncatePrices = () => InRolledBackTransactionAsync(dbContext, $"TRUNCATE daily_prices");
+        var triggers = await dbContext.Database.SqlQueryRaw<string>(ApplicationTriggers).ToListAsync(TestContext.Current.CancellationToken);
 
         // Assert
         triggers.ShouldBe(
@@ -44,13 +34,44 @@ public sealed class MigrationTriggersTests(IntegrationTestWebAppFactory factory)
                 "statements_no_truncate", "daily_prices_no_truncate", "macro_indicator_values_no_truncate",
             ],
             ignoreOrder: true);
-        await Should.ThrowAsync<PostgresException>(updatePrice);
-        await Should.ThrowAsync<PostgresException>(truncatePrices);
     }
 
-    private static async Task InRolledBackTransactionAsync(AppDbContext dbContext, FormattableString sql)
+    [Theory]
+    [InlineData("UPDATE statements SET fetched_at = fetched_at")]
+    [InlineData("DELETE FROM statements")]
+    [InlineData("TRUNCATE statements")]
+    [InlineData("UPDATE daily_prices SET close = close + 1")]
+    [InlineData("DELETE FROM daily_prices")]
+    [InlineData("TRUNCATE daily_prices")]
+    [InlineData("UPDATE macro_indicator_values SET value = value + 1")]
+    [InlineData("DELETE FROM macro_indicator_values")]
+    [InlineData("TRUNCATE macro_indicator_values")]
+    public async Task Should_RejectChange_When_SourceRowsAreUpdatedDeletedOrTruncated(string sql)
+    {
+        // Arrange
+        await SeedOneRowInEverySourceTableAsync();
+        await using var dbContext = CreateDbContext();
+
+        // Act
+        var change = () => InRolledBackTransactionAsync(dbContext, sql);
+
+        // Assert
+        var exception = await Should.ThrowAsync<PostgresException>(change);
+        exception.SqlState.ShouldBe(PostgresErrorCodes.RaiseException);
+        exception.MessageText.ShouldContain("is append-only");
+    }
+
+    private async Task SeedOneRowInEverySourceTableAsync()
+    {
+        var day = new DateOnly(2026, 1, 2);
+        await SeedStockAsync(
+            FinancialProfile.Standard, companyId => [TestStatements.Create<StandardStatement>(null, companyId, new DateOnly(2025, 12, 31), day, day)], (day, 100));
+        await ImportMacroAsync(TimeProvider.System, "QT", UniqueCode("TRIG"), [(day, 1.0)]);
+    }
+
+    private static async Task InRolledBackTransactionAsync(AppDbContext dbContext, string sql)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        await dbContext.Database.ExecuteSqlAsync(sql, TestContext.Current.CancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync(sql, TestContext.Current.CancellationToken);
     }
 }
